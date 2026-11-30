@@ -1,0 +1,74 @@
+{
+  "date": "2026-11-30",
+  "runner": "manual Codex release",
+  "skills_commit": "11c4f9407d1142301ae1dee2a5370e506c80745a",
+  "skills_invoked": [
+    "seo-autopilot",
+    "seo-title-optimization"
+  ],
+  "source_commit": "f50dff37423b95b03cb19dfd9af7f63f42410881",
+  "research": {
+    "basis": "Checked the keyword map and a signed-in Google Search Console Web query report for November 1–28, 2026. The site had early visibility for LLM budget management. Public search results supplied intent and content-gap evidence for the ROI and cost-per-task guides. The new URLs have no measured pre-release CTR or ranking. Semrush keyword reports had no API units; exact monthly search volumes remain unchecked.",
+    "targets": [
+      {
+        "query": "LLM budget management",
+        "url": "https://llmmargin.com/blog/llm-budget-management",
+        "example": "A $1,500 monthly allocation with named owners, a shared reserve, and decisions from a revised run rate.",
+        "search_sources": [
+          "https://developers.openai.com/api/docs/guides/spend-limits",
+          "https://developers.cloudflare.com/ai-gateway/features/spend-limits/",
+          "https://vercel.com/docs/ai-gateway/observability-and-spend/budgets",
+          "https://docs.cloudquell.com/ai-features/track-llm-spend-across-teams/",
+          "https://developer.konghq.com/ai-cost-management/budgets/"
+        ]
+      },
+      {
+        "query": "how to calculate AI automation ROI",
+        "url": "https://llmmargin.com/blog/ai-automation-roi",
+        "example": "A client quote tested at two adoption levels, including the minimum volume for six-month payback.",
+        "search_sources": [
+          "https://techpri.me/articles/ai-automation-roi-calculation",
+          "https://gmkdigital.com/tools/ai-automation-roi-calculator",
+          "https://aiautomationroi.com/methodology.html",
+          "https://res.cloudinary.com/zapier-media/image/upload/v1788440001/Enterprise%20Content/Estimating_the_Value_of_AI_Automation_-_Zapier_eg1upf.pdf",
+          "https://mspaa.net/wp-content/uploads/2026/10/MSPAA_AI_Deployment_Playbook_2026-2027.pdf"
+        ]
+      },
+      {
+        "query": "AI agent cost per task",
+        "url": "https://llmmargin.com/blog/ai-agent-cost-per-task",
+        "example": "Two configurations evaluated on the same workload and acceptance criteria, with separate human review and recovery costs and a usage price floor.",
+        "search_sources": [
+          "https://www.finops.org/framework/capabilities/unit-economics/",
+          "https://originpi.com/blog/ai-agent-cost-per-completed-task/",
+          "https://parkerjoseph.dev/tools/ai-agent-cost-calculator",
+          "https://www.reddit.com/r/FinOps/comments/1vlds01/cost_per_task_as_the_unit_metric_for_ai_spend_a/",
+          "https://www.reddit.com/r/LLMDevs/comments/1y0ajdn/cost_per_completed_task_vs_pertoken_price_how_are/"
+        ]
+      }
+    ]
+  },
+  "changed_urls": [
+    "https://llmmargin.com/blog/llm-budget-management",
+    "https://llmmargin.com/blog/ai-automation-roi",
+    "https://llmmargin.com/blog/ai-agent-cost-per-task"
+  ],
+  "deployment": {
+    "status": "verified",
+    "worker_version": "b27ae6ce-f142-4cb3-8250-edede1d2b3b2",
+    "previous_worker_version": "81cdc2cc-9e34-4aaf-bca7-50b42b0f405d"
+  },
+  "verification": {
+    "prerendered_routes": 121,
+    "sitemap_urls": 121,
+    "internal_link_targets": 129,
+    "crawl_findings": 0,
+    "browser_seo_views_built": 9,
+    "browser_seo_views_live": 9,
+    "public_response_checks": 27,
+    "quote_model_tests": 7,
+    "guides": "Verified the worked calculations and each live article in HTML and Markdown. Checked the H1, unique metadata, self-canonical, BlogPosting data, calculator link, three incoming internal links, and sitemap entry. Reached all three from the blog index in 390px Chrome without document reloads or horizontal page overflow. The initial network-idle check timed out; the successful repeat waited for the relevant controls to render.",
+    "google_indexing_and_ranking": "Unchecked for the new URLs."
+  },
+  "automation": "All three URLs are in the keyword map and the daily SEO job's blog refresh candidate set."
+}
