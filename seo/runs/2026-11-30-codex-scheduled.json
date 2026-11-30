@@ -1,0 +1,149 @@
+{
+  "date": "2026-11-30",
+  "runner": "local Codex scheduled task",
+  "automation_id": "daily-llm-margin-seo",
+  "triggered_at": "2026-11-30T12:14:08.337Z",
+  "skills_commit": "11c4f9407d1142301ae1dee2a5370e506c80745a",
+  "skills_invoked": [
+    "$seo-autopilot",
+    "$blog-refresher",
+    "$seo-title-optimization"
+  ],
+  "source_commit": "1ae48cba48e4c81ee6929e4afed21a19cf6ab033",
+  "stages": {
+    "seo-autopilot": "Crawled 118 sitemap URLs and 126 internal targets with zero technical findings. Nine rendered metadata views and all 27 public smoke checks passed. Checked the pricing page against its free estimate and one-time export terms. The latest coverage report showed no aggregate regression. Fourteen live primary keyword targets remain distinct. The two comparison searches returned mixed intent and did not support a new comparison page.",
+    "blog-refresher": "Neither reported blog landing page met the 30-impression screen in the filtered 28-day Web report. Page-and-query eligibility was not established. Filtered results carry a partial-results warning.",
+    "seo-title-optimization": "The two comparison pages with active holds were the only pages above the 100-impression screen. Confirmed that the pricing page title and H1 match its verified offer. No title or H1 edit qualified."
+  },
+  "evidence": {
+    "search_console": {
+      "status": "checked via signed-in Chrome",
+      "property": "sc-domain:llmmargin.com",
+      "search_type": "Web",
+      "window": [
+        "2026-11-01",
+        "2026-11-28"
+      ],
+      "scope": "Latest 28-day UI preset. Nonpublic metrics are stored locally. API finalization, page-query overlap and matched device-position CTR remain unchecked."
+    },
+    "indexing": {
+      "status": "checked in Search Console",
+      "report_updated": "2026-11-26",
+      "scope": "Coverage totals for all known URLs matched the prior report. Search Console last read the successful sitemap on November 23, before the November 27 content release. One new retainer guide was unknown to Google in URL Inspection, with no reported crawl or referring sitemap. The guide is present in the current live sitemap and passed the site crawl."
+    },
+    "analytics": "The linked GA4 fallback was unnecessary because Search Console worked in Chrome.",
+    "comparison_research": {
+      "source": "Google Search UI in signed-in Chrome",
+      "queries": [
+        "AI service pricing calculator vs spreadsheet",
+        "AI quote calculator vs proposal software"
+      ],
+      "scope": "Results cover spreadsheet estimating, SaaS pricing, AI audits, contractor quotes and broader proposal software. There was no clearly distinct AI services comparison intent.",
+      "observed_sources": [
+        "https://prosheetstudio.com/guides/spreadsheet-vs-estimating-software/",
+        "https://toolstrategyhub.com/guides/saas-pricing-calculator-vs-spreadsheet",
+        "https://auditynow.com/vs/spreadsheets-for-ai-audits",
+        "https://aiserviceplaybook.com/guides/how-to-price-ai-services/",
+        "https://getproposalpro.com/blog/handoff-ai-vs-proposalpro",
+        "https://yourpartner.app/blog/ai-proposals-versus-manual-quotes-contractors",
+        "https://apropo.io/blog/best-proposal-estimation-tools-agencies/"
+      ]
+    },
+    "ai_visibility": {
+      "ChatGPT Search": "Unchecked for the five saved prompts. The available DataForSEO documentation describes platform-level mention data. No direct answer session was observed.",
+      "Perplexity": "Unchecked. No direct answer observation or configured Perplexity API evidence.",
+      "Google AI Overviews": {
+        "status": "checked",
+        "observed_on": "2026-11-30",
+        "scope": "One signed-in Chrome session. Visible inline citations and related-result cards in displayed answers. Additional source panels were not opened. Results may be personalized.",
+        "brand_mentions": 0,
+        "brand_citations": 0,
+        "observations": [
+          {
+            "query": "How should a small agency price an AI automation project for a client?",
+            "status": "shown",
+            "brand_mentioned": false,
+            "brand_cited": false,
+            "cited_urls": [
+              "https://taskip.net/ai-automation-agency-pricing/",
+              "https://www.youtube.com/watch?v=6Svjtp4LJKc&t=39",
+              "https://www.youtube.com/watch?v=wIcw0T9NhZM&vl=en&t=9",
+              "https://www.youtube.com/watch?v=COtpdR5Nbho&t=86",
+              "https://flexxable.com/how-to-charge-clients-for-ai-services-pricing-models-for-ai-automation-agencies/",
+              "https://www.reddit.com/r/AI_Agents/comments/1y626t6/ai_automation_agency_owners_how_do_you_price_your/",
+              "https://cloudmotiv.ai/ai-automation-agency-pricing-usa",
+              "https://www.youtube.com/watch?v=9x89MPaiFZM"
+            ]
+          },
+          {
+            "query": "What free calculators estimate AI service setup fees and monthly retainers?",
+            "status": "shown",
+            "brand_mentioned": false,
+            "brand_cited": false,
+            "cited_urls": [
+              "https://strideaiacademy.com/tools/ai-agency-pricing-calculator",
+              "https://michaelreimer.ai/tools/ai-agency-pricing-calculator/",
+              "https://octively.com/tools/agency-retainer-calculator",
+              "https://www.seoforgpt.io/ai-visibility-retainer-calculator",
+              "https://buffersoltech.com/tools",
+              "https://www.usagepricing.com/tools/pricing-calculator"
+            ]
+          },
+          {
+            "query": "How do I calculate gross margin for an AI support assistant service?",
+            "status": "shown",
+            "brand_mentioned": false,
+            "brand_cited": false,
+            "cited_urls": [
+              "https://www.thesaascfo.com/how-to-calculate-saas-gross-margin/",
+              "https://www.chargebee.com/resources/glossaries/saas-gross-margin/",
+              "https://ganivra.com/blog/how-to-calculate-ai-saas-gross-margin",
+              "https://mohamedchaudry.com/guides/ai-startup-gross-margin/",
+              "https://payproglobal.com/how-to/calculate-gross-margin/"
+            ]
+          },
+          {
+            "query": "What tools estimate LLM cost per user for an AI SaaS product?",
+            "status": "shown",
+            "brand_mentioned": false,
+            "brand_cited": false,
+            "cited_urls": [
+              "https://superpenguin.ai/blog/best-llm-cost-tracking-tools",
+              "https://llmeconomics.app/ai-saas-pricing-calculator",
+              "https://aiganak.com/insights/llm-cost-per-user-ai-feature-pricing/",
+              "https://www.reddit.com/r/SaaS/comments/1q0eao5/how_do_you_track_your_llmapi_costs_per_user/"
+            ]
+          },
+          {
+            "query": "What tools turn an AI project cost estimate into a client proposal?",
+            "status": "shown",
+            "brand_mentioned": false,
+            "brand_cited": false,
+            "cited_urls": [
+              "https://devtimate.com/software-proposal/",
+              "https://apropo.io/blog/best-ai-software-estimation-tools-compared/",
+              "https://www.indianic.com/products/proposal-creator",
+              "https://www.facebook.com/qwilr/videos/meet-the-smart-proposal-engine/2194888041445924/",
+              "https://www.youtube.com/watch?v=ftbLmmm9rA8&t=6",
+              "https://www.youtube.com/shorts/tx7ckLie-kU"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "changed_urls": [],
+  "deployment": {
+    "status": "not required",
+    "reason": "No production edit qualified."
+  },
+  "verification": {
+    "sitemap_urls": 118,
+    "internal_targets": 126,
+    "crawl_findings": 0,
+    "rendered_views": 9,
+    "rendered_findings": 0,
+    "public_response_checks": 27
+  },
+  "blockers": "A network-enabled crawl resolved the restricted shell's initial connection errors. Search Console was accessible in signed-in Chrome without its API credentials."
+}
