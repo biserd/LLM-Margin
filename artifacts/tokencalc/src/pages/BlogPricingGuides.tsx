@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "wouter";
 
-const published = "2026-11-27";
 const site = "https://llmmargin.com";
 const image = `${site}/opengraph.jpg`;
 
@@ -11,11 +10,18 @@ interface ArticleProps {
   seoTitle: string;
   description: string;
   intro: string;
+  published?: string;
   children: ReactNode;
 }
 
-function PricingArticle({ slug, title, seoTitle, description, intro, children }: ArticleProps) {
+function PricingArticle({ slug, title, seoTitle, description, intro, published = "2026-11-27", children }: ArticleProps) {
   const canonical = `${site}/blog/${slug}`;
+  const dateLabel = new Date(published).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
   return (
     <article className="min-h-screen bg-background">
       <title>{seoTitle}</title>
@@ -45,7 +51,7 @@ function PricingArticle({ slug, title, seoTitle, description, intro, children }:
           <Link href="/blog" className="text-sm font-medium text-primary hover:underline">← Back to blog</Link>
           <h1 className="mt-3 text-3xl font-bold leading-tight md:text-4xl">{title}</h1>
           <p className="mt-4 leading-relaxed text-muted-foreground">{intro}</p>
-          <time className="mt-4 block text-sm text-muted-foreground" dateTime={published}>November 27, 2026</time>
+          <time className="mt-4 block text-sm text-muted-foreground" dateTime={published}>{dateLabel}</time>
         </div>
       </header>
       <div className="mx-auto max-w-3xl space-y-8 px-4 py-10 leading-relaxed">
@@ -132,6 +138,7 @@ export function AiAutomationRetainer() {
       <Section title="Put the usage rules on the quote">
         <p>State the included runs, overage charge, notification threshold, and who can approve extra volume. For this example, notify the client at 2,400 completed runs and get their consent before billing beyond the allowance. Review the rate if usage repeatedly exceeds the allowance or the workflow changes.</p>
         <p>Use the <Link href={quoteBuilder} className={linkStyle}>AI service pricing calculator</Link> to try your own costs. For the client-facing scope, use the <Link href="/blog/ai-automation-proposal-template" className={linkStyle}>AI automation proposal template</Link>.</p>
+        <p>Use the quoted fee to <Link href="/blog/ai-automation-roi" className={linkStyle}>calculate the client’s payback period</Link> at two adoption levels.</p>
       </Section>
     </PricingArticle>
   );
@@ -175,6 +182,7 @@ export function AiAutomationProposal() {
       <Section title="Keep the pricing assumptions behind the quote">
         <p>The example uses 16 setup hours at $60 per hour. Monthly costs are four service hours at $60, $40 for tools, and $32 to process 2,000 documents at $0.016 each. Applying a 20% buffer and dividing by 0.48 for a 52% margin target gives the $2,400 setup fee and $780 retainer. The same formula gives a $20 overage per 500 documents and assumes no extra labor or hosting.</p>
         <p>Send the scope, quote, and client responsibilities together. Keep internal rates in your cost worksheet. Use the <Link href={quoteBuilder} className={linkStyle}>AI service pricing calculator</Link> to price a project, or read how to <Link href="/blog/ai-automation-retainer-pricing" className={linkStyle}>set the recurring support fee</Link> before sending the quote.</p>
+        <p>Attach an <Link href="/blog/ai-automation-roi" className={linkStyle}>automation payback estimate</Link> showing what happens if adoption comes in below plan.</p>
       </Section>
     </PricingArticle>
   );
@@ -216,6 +224,124 @@ export function AiCreditsPricing() {
       <Section title="Make usage predictable for customers">
         <p>Show the credit cost before the action runs. State how failed jobs, refunds, expiry, rollover, and top-ups work, and make the remaining balance easy to find. Model the delivery cost of free credits separately so trial usage has its own budget.</p>
         <p>Use the <Link href={creditCalculator} className={linkStyle}>AI credits pricing calculator</Link> to explore price and margin for a representative action. Use the pack worksheet above to check fees, discounts, and a mix of different credit charges.</p>
+        <p>If an action can fail or require a retry, <Link href="/blog/ai-agent-cost-per-task" className={linkStyle}>measure cost per accepted task</Link> before assigning its credit charge.</p>
+      </Section>
+    </PricingArticle>
+  );
+}
+
+export function LlmBudgetManagement() {
+  return (
+    <PricingArticle
+      slug="llm-budget-management"
+      title="LLM Budget Management for Small Teams"
+      seoTitle="LLM Budget Management for Small Teams | LLM Margin"
+      description="Allocate a monthly LLM API budget by workload, set alert and cap thresholds, and estimate month-end spend before approving extra usage."
+      intro="Manage your LLM budget by giving each workload a monthly allocation, an owner, and a rule for what happens when spending rises. Review actual and projected spend weekly, and keep a reserve for changes someone explicitly approves."
+      published="2026-11-30"
+    >
+      <Section title="Give each workload an owner and an allocation">
+        <p>Start with a dollar forecast for each feature. Use expected request volume, average input and output tokens, and measured retry usage to estimate model spend. Assign each request to one workload and environment in your usage records. Include spending that bypasses your gateway when reconciling to provider invoices. Use the same date range, time zone, and currency in both reports.</p>
+        <p>A small SaaS team might allocate a $1,500 monthly model API budget this way. Hosting, staff time, and fixed subscriptions belong on separate lines if you also need the full operating budget.</p>
+        <PricingTable
+          caption="Illustrative monthly LLM API budget in US dollars"
+          headers={["Workload", "Owner", "Allocation", "Response if spend rises"]}
+          rows={[
+            ["Support assistant", "Support lead", "$750", "Pause optional summaries before limiting support replies"],
+            ["Document analysis", "Product lead", "$320", "Queue low-priority batch jobs"],
+            ["Evaluation runs", "Engineering lead", "$150", "Defer nonessential evaluations"],
+            ["Sandbox experiments", "Engineering lead", "$130", "Stop experiment traffic at its cap"],
+            ["Unassigned reserve", "Budget owner", "$150", "Release only after approving a revised forecast"],
+          ]}
+        />
+      </Section>
+      <Section title="Set alerts and decide what a cap should stop">
+        <p>Send the support lead an alert at $600, or 80% of the $750 allocation. An alert leaves traffic running. A hard limit can reject traffic, so decide how the application will handle the affected request. Give production support and sandbox traffic separate limits so test usage cannot consume the support allocation.</p>
+        <p>OpenAI distinguishes notifications from hard limits and documents a short enforcement lag. Cloudflare AI Gateway supports spend rules scoped by metadata such as team or application for covered traffic with known model pricing. Check which requests your chosen control covers and test the behavior on a small nonproduction workload. <a href="https://developers.openai.com/api/docs/guides/spend-limits" className={linkStyle}>OpenAI spend limits</a> and <a href="https://developers.cloudflare.com/ai-gateway/features/spend-limits/" className={linkStyle}>Cloudflare AI Gateway spend limits</a>.</p>
+      </Section>
+      <Section title="Review the run rate before spending the reserve">
+        <p>If support has spent $420 by the end of day 8 in a 30-day month, the straight-line projection is $420 ÷ 8 × 30 = <strong>$1,575</strong> for support alone. It is an early signal. Check scheduled batches, weekdays, and traffic mix before using it as the forecast.</p>
+        <p>Suppose the cause is a one-off batch and the revised support forecast is $900. Moving $150 from the reserve covers the increase and leaves the other workloads funded. If the revised forecast is $1,000, the full reserve still leaves a $100 shortfall. Identify which workload to reduce or get an explicit increase to the overall budget.</p>
+        <p>For your review, record spend to date, month-end forecast, the reason for any variance, who owns the next action, and the date you’ll check it again. Use the <Link href="/budget-planner" className={linkStyle}>AI Budget Planner</Link> to model demand, then apply the spending controls in your own provider or gateway. The <Link href="/blog/ai-api-budget-planning-for-startups" className={linkStyle}>startup AI budget guide</Link> covers longer-term forecasting.</p>
+      </Section>
+    </PricingArticle>
+  );
+}
+
+export function AiAutomationRoi() {
+  return (
+    <PricingArticle
+      slug="ai-automation-roi"
+      title="How to Calculate AI Automation ROI and Payback"
+      seoTitle="AI Automation ROI and Payback Formula | LLM Margin"
+      description="Calculate AI automation ROI from eligible volume, adoption, and review time. Use a worked client quote to test payback at two adoption levels."
+      intro="Calculate AI automation ROI by subtracting setup and recurring costs from the value gained, then dividing by those costs for the same period. To estimate payback, divide the setup fee by monthly net benefit once usage is steady."
+      published="2026-11-30"
+    >
+      <Section title="Measure the work the automation actually removes">
+        <p>Time the current process on representative cases. Estimate how many cases the automation can handle and how often people will use it on eligible work. Time the new process too, including review, exception handling, and rework. Estimate the value of released capacity using the relevant loaded hourly rate. Record any cash savings separately, such as a reduction in paid overtime that the client can verify.</p>
+        <p>Suppose a team handles 1,200 requests a month. The automation can handle 75% of them, and staff use it on 80% of eligible requests. A handled request takes 10 minutes today and 3 minutes with the automation, including review and exception work averaged across handled requests. The team values released staff capacity at $36 an hour. For the worked example, the client’s quote is $6,000 to set up the workflow and $900 per month to run it, including support and usage at both modeled volumes.</p>
+      </Section>
+      <Section title="Compare the same quote at two adoption levels">
+        <PricingTable
+          caption="Illustrative client ROI and payback in US dollars"
+          headers={["Measure", "80% adoption", "40% adoption"]}
+          rows={[
+            ["Handled requests per month", "720", "360"],
+            ["Hours released at 7 minutes per request", "84", "42"],
+            ["Monthly value at $36 per hour", "$3,024", "$1,512"],
+            ["Monthly value after the $900 run cost", "$2,124", "$612"],
+            ["Simple payback on the $6,000 setup", "2.8 months", "9.8 months"],
+            ["First-year ROI at steady adoption", "116%", "8%"],
+          ]}
+        />
+        <p>At 80% adoption, annual capacity value is $36,288 and first-year cost is $16,800. The $19,488 difference divided by $16,800 gives 116% ROI. This values the time released. If the team’s cash expenses stay the same, report the result as capacity and explain how the client expects to use it.</p>
+        <p>For a phased rollout, model each month and find when cumulative benefit after monthly costs covers the setup fee. If monthly net benefit is zero or negative at steady usage, there is no payback under those assumptions.</p>
+      </Section>
+      <Section title="Find the minimum adoption the client needs">
+        <p>In this example each handled request releases 7 minutes worth $4.20. Covering $900 of monthly run costs takes at least 215 handled requests, or about 24% of the 900 eligible requests. For six-month payback, monthly value must cover $900 plus $1,000 toward setup. That requires at least 453 handled requests a month, just over half of eligible volume. Both thresholds round up to a whole request.</p>
+        <p>Write the adoption assumption and the payback threshold into the business case. After the pilot, check handled requests, review time, and recurring costs against the assumptions. For the cost side of the model, use the <Link href={quoteBuilder} className={linkStyle}>AI service pricing calculator</Link> and show the workings next to the <Link href="/blog/ai-automation-proposal-template" className={linkStyle}>client proposal</Link>.</p>
+        <p>For a broader model of automation benefits, see <a href="https://res.cloudinary.com/zapier-media/image/upload/v1788440001/Enterprise%20Content/Estimating_the_Value_of_AI_Automation_-_Zapier_eg1upf.pdf" className={linkStyle}>Zapier’s automation value methodology</a>.</p>
+      </Section>
+    </PricingArticle>
+  );
+}
+
+export function AiAgentCostPerTask() {
+  return (
+    <PricingArticle
+      slug="ai-agent-cost-per-task"
+      title="How to Calculate AI Agent Cost per Task"
+      seoTitle="AI Agent Cost per Task Formula | LLM Margin"
+      description="Measure AI agent cost per accepted task across model calls, retries, review, and failed work. Compare two configurations and set a usage price floor."
+      intro="Calculate AI agent cost per task by dividing the full cost of processing a workload by the number of tasks that meet your acceptance criteria. Include the cost of retries, paid tools, human review, and failed tasks in the total."
+      published="2026-11-30"
+    >
+      <Section title="Decide what counts as an accepted task">
+        <p>For an invoice intake agent, count one accepted task when a reviewer confirms that the required fields match the source document and the record reaches the review queue without a duplicate. A retry belongs to the original task. A manual rescue that bypasses the agent belongs in the recovery cost. Count agent outputs accepted after routine review once each.</p>
+        <p>Give each incoming document a task ID. For each attempt record model and tool charges, and track review and recovery minutes separately. Compare the same mix of documents at the same acceptance standard. If both variants use the same document set, compare the results per variant without combining their costs or success counts.</p>
+      </Section>
+      <Section title="Compare two configurations on the same 1,000 tasks">
+        <p>These illustrative US dollar figures include billed model and tool usage from all attempts, plus allocated hosting. The labor rows use $36 per hour for routine review and $30 for manual recovery. Recovery time is excluded from routine review to avoid counting it twice.</p>
+        <PricingTable
+          caption="Illustrative cost to deliver accepted invoice records"
+          headers={["Measure", "Configuration A", "Configuration B"]}
+          rows={[
+            ["Model calls including retries", "$60", "$100"],
+            ["Paid tools and hosting", "$50", "$50"],
+            ["Routine review", "$120", "$75"],
+            ["Manual recovery", "$100", "$50"],
+            ["Total cost", "$330", "$275"],
+            ["Accepted tasks", "850 (85%)", "950 (95%)"],
+            ["Cost per accepted task", "$0.39", "$0.29"],
+          ]}
+        />
+        <p>Configuration B costs $40 more in model calls. It saves $95 in review and recovery and delivers 100 additional accepted outputs. If the service requires 90% acceptance to launch, B also meets that requirement in the example. Track acceptance alongside unit cost so a cost cut that harms outcomes is visible.</p>
+      </Section>
+      <Section title="Turn the observed cost into a price floor">
+        <p>If you charge for accepted tasks and aim for 55% gross margin, divide the unrounded cost per accepted task by 0.45. For B, $275 ÷ 950 ÷ 0.45 is about $0.643. Round <strong>up to $0.65 per accepted task</strong> to meet that target in this scenario. Include any delivery costs missing from the sample before setting the price. Add a separate contingency only for risks the observed costs don’t already cover.</p>
+        <p>Test a busier month and a batch with harder cases before committing to a flat allowance. Use the <Link href={quoteBuilder} className={linkStyle}>AI service pricing calculator</Link> to model a client retainer after estimating monthly labor and usage. Use the <Link href="/blog/how-to-price-ai-credits" className={linkStyle}>AI credits pricing guide</Link> if customers pay with credits.</p>
+        <p>The <a href="https://www.finops.org/framework/capabilities/unit-economics/" className={linkStyle}>FinOps Foundation’s unit economics framework</a> describes moving from token-based measures toward measures tied to outcomes.</p>
       </Section>
     </PricingArticle>
   );

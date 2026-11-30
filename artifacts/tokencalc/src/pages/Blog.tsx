@@ -13,6 +13,36 @@ interface Post {
 
 const posts: Post[] = [
   {
+    slug: "/blog/llm-budget-management",
+    title: "LLM Budget Management for Small Teams",
+    description:
+      "Allocate API spend by workload, set thresholds, and work through a $1,500 budget with a shared reserve.",
+    keywords: "LLM budget management, API spend alerts, spend caps",
+    readMins: 3,
+    date: "2026-11-30",
+    category: "Budgeting",
+  },
+  {
+    slug: "/blog/ai-automation-roi",
+    title: "How to Calculate AI Automation ROI and Payback",
+    description:
+      "Use a worked client quote to calculate first-year ROI, payback, and the minimum adoption a project needs.",
+    keywords: "AI automation ROI, payback period, client business case",
+    readMins: 3,
+    date: "2026-11-30",
+    category: "Client Pricing",
+  },
+  {
+    slug: "/blog/ai-agent-cost-per-task",
+    title: "How to Calculate AI Agent Cost per Task",
+    description:
+      "Compare two agent configurations after retries, manual review, and failures, then calculate a per-task price floor.",
+    keywords: "AI agent cost per task, cost per accepted task, agent pricing",
+    readMins: 3,
+    date: "2026-11-30",
+    category: "Unit Economics",
+  },
+  {
     slug: "/blog/ai-automation-retainer-pricing",
     title: "How to Price an AI Automation Retainer",
     description:

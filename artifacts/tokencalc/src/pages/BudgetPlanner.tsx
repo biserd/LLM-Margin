@@ -628,6 +628,7 @@ export default function BudgetPlanner() {
           links={[
             { href: "/margin-calculator", anchor: "model your AI SaaS gross margin" },
             { href: "/cost-per-user", anchor: "break it down to cost per user" },
+            { href: "/blog/llm-budget-management", anchor: "set LLM budget owners, alerts, and caps" },
           ]}
         />
       </div>
