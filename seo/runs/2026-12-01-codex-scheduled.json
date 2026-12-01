@@ -1,0 +1,188 @@
+{
+  "date": "2026-12-01",
+  "runner": "local Codex scheduled task",
+  "automation_id": "daily-llm-margin-seo",
+  "triggered_at": "2026-12-01T12:15:04.155Z",
+  "skills_commit": "11c4f9407d1142301ae1dee2a5370e506c80745a",
+  "skills_invoked": [
+    "$seo-autopilot",
+    "$blog-refresher",
+    "$seo-title-optimization",
+    "$dataforseo-serp"
+  ],
+  "source_commit": "a6f678cd83ee3e8229ba354af956b77992c89fe6",
+  "stages": {
+    "seo-autopilot": "Crawled 123 sitemap URLs and 131 internal targets with zero technical findings. Nine rendered metadata views and 27 public smoke checks passed. Verified the live pricing terms and calculator metadata. Twenty live primary keyword targets remain distinct. Two comparison searches showed mixed intent and no new comparison page qualified.",
+    "blog-refresher": "The two visible blog landing pages were below the 30-impression screen in the filtered 28-day Web report. Page-and-query eligibility for positions 8–20 was not established. No refresh qualified.",
+    "seo-title-optimization": "The two pages above the 100-impression screen already have active measurement holds through December 12 and 14. No H1 or title edit qualified."
+  },
+  "evidence": {
+    "search_console": {
+      "status": "checked via signed-in Chrome",
+      "property": "sc-domain:llmmargin.com",
+      "search_type": "Web",
+      "window": [
+        "2026-11-02",
+        "2026-11-29"
+      ],
+      "scope": "Latest 28-day UI preset. Nonpublic metrics are stored locally. API finalization, page-and-query eligibility and matched device-position CTR were not verified."
+    },
+    "indexing": {
+      "status": "checked in Search Console",
+      "scope": "Search Console last read the successful sitemap on November 23. The newly published agency pricing guide was unknown to Google at URL Inspection. The guide is present in the live sitemap and passed the production crawl."
+    },
+    "analytics": "The linked GA4 fallback was unnecessary because Search Console worked in Chrome.",
+    "dataforseo": {
+      "status": "used",
+      "market": "United States",
+      "language": "English",
+      "device": "desktop",
+      "depth": 10,
+      "attempts": 9,
+      "successful_tasks": 6,
+      "task_errors": 3,
+      "reported_cost_usd": 0.02,
+      "scope": "Two comparison SERPs and four AI Overviews came from DataForSEO. One additional overview was observed in Chrome after two provider task errors."
+    },
+    "comparison_research": {
+      "source": "Google organic results via DataForSEO",
+      "observations": [
+        {
+          "query": "AI service pricing calculator vs spreadsheet",
+          "observed_results": [
+            [
+              "AI Cost Calculator: Estimate AI Implementation Costs - AIMEC",
+              "https://aimec.io › ai-cost-calculator"
+            ],
+            [
+              "Build an Estimate Calculator with AI for Service Businesses",
+              "https://rationalgo.ai › Resources › AI App Builder"
+            ],
+            [
+              "Build a Freelance Pricing Calculator With AI (No Coding) ...",
+              "10+ views  ·  1 week ago"
+            ]
+          ]
+        },
+        {
+          "query": "AI quote calculator vs proposal software",
+          "observed_results": [
+            [
+              "The gap between an AI-cost calculator and a decision service",
+              "https://bexro.com › ai-cost-decision-service-gap-2026-10..."
+            ],
+            [
+              "Cost Comparison: AI vs. Traditional Methods",
+              "https://www.aibusinesscalculators.com › guides › cost-c..."
+            ],
+            [
+              "How to Use AI to Generate Quotes & Customers Proposals ...",
+              "https://edaxe.co › posts › how-to-use-ai-to-generate-qu..."
+            ]
+          ]
+        }
+      ],
+      "decision": "The results mix generic cost estimation, software estimating, proposal generation and contractor quoting. No distinct search intent or verified product comparison claims supported a new LLM Margin page."
+    },
+    "ai_visibility": {
+      "ChatGPT Search": "Unchecked. No direct answer observation.",
+      "Perplexity": "Unchecked. No direct answer observation.",
+      "Google AI Overviews": {
+        "status": "checked",
+        "observed_on": "2026-12-01",
+        "scope": "Four DataForSEO captures and one signed-in Chrome capture. Neither answer text nor directly identifiable citations showed LLM Margin. Opaque Google citation redirects and unopened source panels remain unchecked.",
+        "brand_mentions": 0,
+        "direct_brand_citations": 0,
+        "observations": [
+          {
+            "query": "How should a small agency price an AI automation project for a client?",
+            "source": "Google Search in Chrome",
+            "status": "shown",
+            "brand_mentioned": false,
+            "brand_cited": false,
+            "cited_urls": [
+              "https://taskip.net/ai-automation-agency-pricing/",
+              "https://www.mindstudio.ai/blog/pricing-ai-automation-projects",
+              "https://www.reddit.com/r/AiAutomations/comments/1shdx47/how_to_price_ai_automation_services_without/",
+              "https://www.youtube.com/watch?v=6Svjtp4LJKc&t=300",
+              "https://www.youtube.com/watch?v=9x89MPaiFZM",
+              "https://www.youtube.com/watch?v=COtpdR5Nbho&t=86",
+              "https://cloudmotiv.ai/ai-automation-agency-pricing-usa"
+            ],
+            "scope": "Visible links in the overview, before the Web results heading."
+          },
+          {
+            "query": "What free calculators estimate AI service setup fees and monthly retainers?",
+            "source": "DataForSEO",
+            "status": "shown",
+            "brand_mentioned": false,
+            "brand_cited": false,
+            "cited_urls": [
+              "https://launchthedamnthing.com/calculator",
+              "https://cadrant.ai/blog/how-much-does-an-ai-app-cost"
+            ],
+            "unresolved_google_redirects": 3
+          },
+          {
+            "query": "How do I calculate gross margin for an AI support assistant service?",
+            "source": "DataForSEO",
+            "status": "shown",
+            "brand_mentioned": false,
+            "brand_cited": false,
+            "cited_urls": [
+              "https://calcrux.com/tools/ecommerce/profit-margin-calculator",
+              "https://www.linkedin.com/posts/paid-ai_agentic-margins-the-unit-economics-for-activity-7341437482883764225-CXqZ"
+            ],
+            "unresolved_google_redirects": 2
+          },
+          {
+            "query": "What tools estimate LLM cost per user for an AI SaaS product?",
+            "source": "DataForSEO",
+            "status": "shown",
+            "brand_mentioned": false,
+            "brand_cited": false,
+            "cited_urls": [
+              "https://www.digitalocean.com/resources/articles/llm-cost-calculation-guide"
+            ],
+            "unresolved_google_redirects": 7
+          },
+          {
+            "query": "What tools turn an AI project cost estimate into a client proposal?",
+            "source": "DataForSEO",
+            "status": "shown",
+            "brand_mentioned": false,
+            "brand_cited": false,
+            "cited_urls": [
+              "https://apropo.io/blog/best-proposal-estimation-tools-agencies/",
+              "https://www.youtube.com/watch?v=ftbLmmm9rA8&t=6",
+              "https://bookipi.com/proposal-ai/",
+              "https://quillbot.com/ai-writing-tools/ai-project-proposal-generator",
+              "https://manus.im/tools/ai-proposal-maker",
+              "https://www.portant.co/ai-proposal-generator/"
+            ],
+            "unresolved_google_redirects": 2
+          }
+        ]
+      }
+    }
+  },
+  "changed_urls": [],
+  "deployment": {
+    "status": "not required",
+    "reason": "No production edit qualified."
+  },
+  "verification": {
+    "sitemap_urls": 123,
+    "internal_targets": 131,
+    "crawl_findings": 0,
+    "rendered_views": 9,
+    "rendered_findings": 0,
+    "rendered_incomplete": 0,
+    "public_smoke_passes": 27,
+    "build": "Skipped for a log-only run."
+  },
+  "blockers": [
+    "Search Console API credentials are unavailable in this runner. The signed-in browser supplied the page evidence.",
+    "DataForSEO task code 40101 affected three attempts. A different supported endpoint recovered the first comparison and Chrome recovered the remaining AI Overview."
+  ]
+}
