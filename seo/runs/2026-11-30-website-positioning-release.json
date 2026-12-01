@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-30",
+  "runner": "manual Codex release",
+  "source_commit": "9f42e89f7c3e7b600575ff66f52f98ccf0178180",
+  "skills": [
+    "seo-title-optimization",
+    "blog-refresher",
+    "unslop-seo",
+    "product-ux-optimizer"
+  ],
+  "evidence": "November 30 DataForSEO positioning scan with 54 US Google Ads keyword estimates and 20 live organic SERPs. Unknown values were left blank in the keyword map.",
+  "changed_urls": [
+    "https://llmmargin.com/",
+    "https://llmmargin.com/ai-service-pricing-calculator",
+    "https://llmmargin.com/blog/ai-automation-agency-pricing",
+    "https://llmmargin.com/blog/ai-automation-roi",
+    "https://llmmargin.com/blog/ai-agent-development-cost",
+    "https://llmmargin.com/blog/how-to-price-ai-support-chatbot"
+  ],
+  "changes": [
+    "Repositioned the homepage and existing calculator around pricing client AI automation projects. Promoted the setup, retainer, usage allowance, and proposal preview.",
+    "Published an agency pricing guide and an AI agent development-cost guide with editable calculator examples. Added a build-cost breakdown to the support chatbot guide and a retainer handoff link to the existing ROI calculator.",
+    "Added GA4 estimate start and preview events and attributed verified purchase returns to an allowlisted entry point. Only a matching active purchase emits the purchase event."
+  ],
+  "deployment": {
+    "status": "verified",
+    "worker_version": "953739fb-259c-466f-b37d-547286323c87",
+    "previous_worker_version": "14105ac2-80ca-4cc8-a9e6-817c2056b04f"
+  },
+  "verification": {
+    "sitemap_urls": 123,
+    "internal_link_targets": 131,
+    "crawl_findings": 0,
+    "public_responses": 27,
+    "rendered_seo_views_local": 9,
+    "rendered_seo_views_live": 9,
+    "quote_model_tests": 7,
+    "worker_integration_tests": 9,
+    "mobile_and_desktop_example_views_live": 6,
+    "quote_browser_smoke": "The runtime assertions passed against the isolated Worker with screenshot capture disabled after Chrome reported a zero-width screenshot.",
+    "purchase_event": "Paid returns, Pro exclusion and same-tab deduplication verified with a local browser fixture. Production Chrome verified estimate and preview event payloads."
+  },
+  "analytics_reporting": "The signed-in Chrome connection timed out during both GA4 admin attempts. Registration of the event-scoped entry_point dimension and actual conversion rates remain pending."
+}
