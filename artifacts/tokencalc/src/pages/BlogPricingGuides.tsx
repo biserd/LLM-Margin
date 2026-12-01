@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "wouter";
+import { BlogAgentScenario, BlogBudgetScenario, BlogRoiScenario } from "./BlogPricingScenarios";
 
 const site = "https://llmmargin.com";
 const image = `${site}/opengraph.jpg`;
@@ -70,9 +71,22 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+function GuideFaq({ questions }: { questions: [string, string][] }) {
+  return (
+    <Section title="Frequently asked questions">
+      {questions.map(([question, answer]) => (
+        <div key={question} className="space-y-1">
+          <h3 className="text-lg font-semibold">{question}</h3>
+          <p>{answer}</p>
+        </div>
+      ))}
+    </Section>
+  );
+}
+
 function PricingTable({ caption, headers, rows }: { caption: string; headers: string[]; rows: string[][] }) {
   return (
-    <div className="overflow-x-auto">
+    <div role="region" aria-label={caption} tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
       <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead><tr className="border-b">{headers.map((header) => (
@@ -240,6 +254,10 @@ export function LlmBudgetManagement() {
       intro="Manage your LLM budget by giving each workload a monthly allocation, an owner, and a rule for what happens when spending rises. Review actual and projected spend weekly, and keep a reserve for changes someone explicitly approves."
       published="2026-11-30"
     >
+      <Section title="What will your LLM spend be by month-end?">
+        <p>Multiply spend to date by the number of days in the month, then divide by elapsed days. The forecast assumes the same daily pace. Compare it with your allocation and the budget left after funding other workloads.</p>
+        <BlogBudgetScenario />
+      </Section>
       <Section title="Give each workload an owner and an allocation">
         <p>Start with a dollar forecast for each feature. Use expected request volume, average input and output tokens, and measured retry usage to estimate model spend. Assign each request to one workload and environment in your usage records. Include spending that bypasses your gateway when reconciling to provider invoices. Use the same date range, time zone, and currency in both reports.</p>
         <p>A small SaaS team might allocate a $1,500 monthly model API budget this way. Hosting, staff time, and fixed subscriptions belong on separate lines if you also need the full operating budget.</p>
@@ -264,6 +282,14 @@ export function LlmBudgetManagement() {
         <p>Suppose the cause is a one-off batch and the revised support forecast is $900. Moving $150 from the reserve covers the increase and leaves the other workloads funded. If the revised forecast is $1,000, the full reserve still leaves a $100 shortfall. Identify which workload to reduce or get an explicit increase to the overall budget.</p>
         <p>For your review, record spend to date, month-end forecast, the reason for any variance, who owns the next action, and the date you’ll check it again. Use the <Link href="/budget-planner" className={linkStyle}>AI Budget Planner</Link> to model demand, then apply the spending controls in your own provider or gateway. The <Link href="/blog/ai-api-budget-planning-for-startups" className={linkStyle}>startup AI budget guide</Link> covers longer-term forecasting.</p>
       </Section>
+      <GuideFaq questions={[
+        ["How do I set an LLM budget for a feature?", "Estimate monthly request volume and average input and output token charges. Include observed retries, assign the workload an owner, and choose an alert threshold and a response if spending exceeds the plan."],
+        ["Can a budget alert stop API spending?", "An alert sends a notification and leaves traffic running. An enforced limit can block covered requests. Test the scope, enforcement delay, and fallback behavior before using a hard limit in production."],
+        ["How much reserve should I leave in an LLM budget?", "Price the change you need to absorb, such as an extra batch or a higher-volume week. In the example above, $150 of reserve covers a $150 increase in the support forecast."],
+      ]} />
+      <Section title="Use your budget in the next estimate">
+        <p>Check whether the project justifies its recurring spend with the <Link href="/blog/ai-automation-roi" className={linkStyle}>AI automation ROI and payback calculator</Link>. If retries or review are driving the forecast higher, use the <Link href="/blog/ai-agent-cost-per-task" className={linkStyle}>AI agent cost per task calculator</Link> to compare delivery costs.</p>
+      </Section>
     </PricingArticle>
   );
 }
@@ -278,6 +304,10 @@ export function AiAutomationRoi() {
       intro="Calculate AI automation ROI by subtracting setup and recurring costs from the value gained, then dividing by those costs for the same period. To estimate payback, divide the setup fee by monthly net benefit once usage is steady."
       published="2026-11-30"
     >
+      <Section title="How long will the automation take to pay back?">
+        <p>Subtract monthly running costs from monthly capacity value. Divide the setup fee by that net value when it is positive. Adjust adoption and net minutes saved to see how sensitive the quote is.</p>
+        <BlogRoiScenario />
+      </Section>
       <Section title="Measure the work the automation actually removes">
         <p>Time the current process on representative cases. Estimate how many cases the automation can handle and how often people will use it on eligible work. Time the new process too, including review, exception handling, and rework. Estimate the value of released capacity using the relevant loaded hourly rate. Record any cash savings separately, such as a reduction in paid overtime that the client can verify.</p>
         <p>Suppose a team handles 1,200 requests a month. The automation can handle 75% of them, and staff use it on 80% of eligible requests. A handled request takes 10 minutes today and 3 minutes with the automation, including review and exception work averaged across handled requests. The team values released staff capacity at $36 an hour. For the worked example, the client’s quote is $6,000 to set up the workflow and $900 per month to run it, including support and usage at both modeled volumes.</p>
@@ -303,6 +333,14 @@ export function AiAutomationRoi() {
         <p>Write the adoption assumption and the payback threshold into the business case. After the pilot, check handled requests, review time, and recurring costs against the assumptions. For the cost side of the model, use the <Link href={quoteBuilder} className={linkStyle}>AI service pricing calculator</Link> and show the workings next to the <Link href="/blog/ai-automation-proposal-template" className={linkStyle}>client proposal</Link>.</p>
         <p>For a broader model of automation benefits, see <a href="https://res.cloudinary.com/zapier-media/image/upload/v1788440001/Enterprise%20Content/Estimating_the_Value_of_AI_Automation_-_Zapier_eg1upf.pdf" className={linkStyle}>Zapier’s automation value methodology</a>.</p>
       </Section>
+      <GuideFaq questions={[
+        ["What costs belong in an AI automation ROI estimate?", "Include one-time setup and training, plus recurring software, API usage, hosting, and support. If review time is already included in net minutes saved, count it there once."],
+        ["Does time saved count as cash savings?", "Value released staff time as capacity. Count cash savings when a specific expense falls, such as overtime or a contractor invoice, and verify that reduction after launch."],
+        ["How do I calculate payback during rollout?", "Record the setup fee at month zero. Add the benefit minus running cost for each month using that month’s adoption rate. Payback arrives when the cumulative total first reaches zero."],
+      ]} />
+      <Section title="Check the recurring cost behind the quote">
+        <p>Build a spending plan with the <Link href="/blog/llm-budget-management" className={linkStyle}>LLM budget forecast calculator</Link>. Use the <Link href="/blog/ai-agent-cost-per-task" className={linkStyle}>agent cost per accepted task calculator</Link> when the estimate includes retries or manual recovery.</p>
+      </Section>
     </PricingArticle>
   );
 }
@@ -317,6 +355,11 @@ export function AiAgentCostPerTask() {
       intro="Calculate AI agent cost per task by dividing the full cost of processing a workload by the number of tasks that meet your acceptance criteria. Include the cost of retries, paid tools, human review, and failed tasks in the total."
       published="2026-11-30"
     >
+      <Section title="Which agent costs less per accepted task?">
+        <p>Compare configurations on the same inputs and acceptance criteria. Include every billed attempt and human recovery cost, then divide each total by its accepted tasks.</p>
+        <p>Enter the total cost for each sample. If you change the number of incoming tasks, update the dollar amounts to match that volume.</p>
+        <BlogAgentScenario />
+      </Section>
       <Section title="Decide what counts as an accepted task">
         <p>For an invoice intake agent, count one accepted task when a reviewer confirms that the required fields match the source document and the record reaches the review queue without a duplicate. A retry belongs to the original task. A manual rescue that bypasses the agent belongs in the recovery cost. Count agent outputs accepted after routine review once each.</p>
         <p>Give each incoming document a task ID. For each attempt record model and tool charges, and track review and recovery minutes separately. Compare the same mix of documents at the same acceptance standard. If both variants use the same document set, compare the results per variant without combining their costs or success counts.</p>
@@ -342,6 +385,14 @@ export function AiAgentCostPerTask() {
         <p>If you charge for accepted tasks and aim for 55% gross margin, divide the unrounded cost per accepted task by 0.45. For B, $275 ÷ 950 ÷ 0.45 is about $0.643. Round <strong>up to $0.65 per accepted task</strong> to meet that target in this scenario. Include any delivery costs missing from the sample before setting the price. Add a separate contingency only for risks the observed costs don’t already cover.</p>
         <p>Test a busier month and a batch with harder cases before committing to a flat allowance. Use the <Link href={quoteBuilder} className={linkStyle}>AI service pricing calculator</Link> to model a client retainer after estimating monthly labor and usage. Use the <Link href="/blog/how-to-price-ai-credits" className={linkStyle}>AI credits pricing guide</Link> if customers pay with credits.</p>
         <p>The <a href="https://www.finops.org/framework/capabilities/unit-economics/" className={linkStyle}>FinOps Foundation’s unit economics framework</a> describes moving from token-based measures toward measures tied to outcomes.</p>
+      </Section>
+      <GuideFaq questions={[
+        ["Do retries count as new agent tasks?", "Assign retries to the original task and add their billed costs. Count one accepted task when an output meets your acceptance criteria, even if it took several attempts."],
+        ["How do I report cost when an agent accepts zero tasks?", "Report total spend and zero accepted tasks. Cost per accepted task and the price floor are undefined until at least one task meets your acceptance criteria."],
+        ["How do I apply a gross margin target to cost per task?", "Divide the unrounded delivery cost per accepted task by one minus the target margin. At a 55% margin target, divide by 0.45, then round the minimum price up to the next cent."],
+      ]} />
+      <Section title="Use task cost in the rest of the plan">
+        <p>Plan monthly provider spend with the <Link href="/blog/llm-budget-management" className={linkStyle}>LLM budget forecast calculator</Link>. Then compare delivery cost with the value of released staff time in the <Link href="/blog/ai-automation-roi" className={linkStyle}>AI automation ROI and payback calculator</Link>.</p>
       </Section>
     </PricingArticle>
   );

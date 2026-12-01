@@ -241,6 +241,7 @@ async function main() {
           function render(node) {
             if (node.nodeType === Node.TEXT_NODE) return node.textContent || "";
             if (!(node instanceof Element)) return "";
+            if (node.hasAttribute("data-markdown-exclude")) return "";
             const tag = node.tagName.toLowerCase();
             if (
               [
