@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Price Your AI Service. Send a Better Client Quote. | LLM Margin</title>
-    <meta name="description" content="AI service pricing and client proposals for freelancers and small agencies. Calculate costs, set usage limits, and export a clear quote." />
+    <title>AI Automation Quotes for Agencies | LLM Margin</title>
+    <meta name="description" content="Price client automation projects from build hours, support, and model usage. Calculate a setup fee and monthly retainer, then preview a client-ready quote." />
     <meta name="author" content="LLM Margin" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://llmmargin.com/" />
@@ -12,7 +12,7 @@
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="LLM Margin" />
-    <meta property="og:title" content="Price your AI service. Send a better client quote." />
+    <meta property="og:title" content="Price your AI automation project" />
     <meta property="og:description" content="Turn model costs, delivery hours, and support into a retainer, setup fee, and client-ready quote." />
     <meta property="og:url" content="https://llmmargin.com/" />
     <meta property="og:image" content="https://llmmargin.com/opengraph.jpg" />
@@ -21,7 +21,7 @@
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Price your AI service. Send a better client quote." />
+    <meta name="twitter:title" content="Price your AI automation project" />
     <meta name="twitter:description" content="Turn model costs, delivery hours, and support into a retainer, setup fee, and client-ready quote." />
     <meta name="twitter:image" content="https://llmmargin.com/opengraph.jpg" />
 
@@ -35,7 +35,8 @@
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
-      gtag('config', 'G-4MN7655F74', { page_location: window.location.origin + window.location.pathname });
+      var analyticsPath = window.location.pathname.startsWith('/quote/') ? '/quote' : window.location.pathname;
+      gtag('config', 'G-4MN7655F74', { page_location: window.location.origin + analyticsPath });
       // Queue events immediately; load analytics after the critical render.
       window.addEventListener('load', function () {
         function loadAnalytics() {

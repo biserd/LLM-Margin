@@ -30,6 +30,8 @@ const BlogAiCreditsPricing = lazy(() => import("@/pages/BlogPricingGuides").then
 const BlogLlmBudgetManagement = lazy(() => import("@/pages/BlogPricingGuides").then((page) => ({ default: page.LlmBudgetManagement })));
 const BlogAiAutomationRoi = lazy(() => import("@/pages/BlogPricingGuides").then((page) => ({ default: page.AiAutomationRoi })));
 const BlogAiAgentCostPerTask = lazy(() => import("@/pages/BlogPricingGuides").then((page) => ({ default: page.AiAgentCostPerTask })));
+const BlogAiAutomationAgencyPricing = lazy(() => import("@/pages/BlogPricingGuides").then((page) => ({ default: page.AiAutomationAgencyPricing })));
+const BlogAiAgentDevelopmentCost = lazy(() => import("@/pages/BlogPricingGuides").then((page) => ({ default: page.AiAgentDevelopmentCost })));
 const CompareIndex = lazy(() => import("@/pages/CompareIndex"));
 const ComparePage = lazy(() => import("@/pages/ComparePage"));
 const ToolsIndex = lazy(() => import("@/pages/ToolsIndex"));
@@ -78,6 +80,8 @@ function Router() {
             <Route path="/blog/llm-budget-management" component={BlogLlmBudgetManagement} />
             <Route path="/blog/ai-automation-roi" component={BlogAiAutomationRoi} />
             <Route path="/blog/ai-agent-cost-per-task" component={BlogAiAgentCostPerTask} />
+            <Route path="/blog/ai-automation-agency-pricing" component={BlogAiAutomationAgencyPricing} />
+            <Route path="/blog/ai-agent-development-cost" component={BlogAiAgentDevelopmentCost} />
             <Route path="/llm-pricing" component={LlmPricingPage} />
             <Route path="/compare" component={CompareIndex} />
             <Route path="/compare/:slug" component={ComparePage} />

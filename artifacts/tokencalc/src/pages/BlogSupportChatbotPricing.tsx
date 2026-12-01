@@ -4,8 +4,8 @@ import { supportChatbotExample, supportChatbotExampleSlug } from "@/lib/support-
 import { calculateQuote, money } from "../../../api-server/src/worker/quote-model";
 
 const title = "How to Price an AI Support Chatbot for a Client";
-const seoTitle = "How to Price an AI Support Chatbot | LLM Margin";
-const description = "Price a client’s AI support chatbot with a setup fee, monthly retainer, and usage allowance. See the cost math, overage rate, and a worked proposal.";
+const seoTitle = "AI Chatbot Development Cost & Quote | LLM Margin";
+const description = "Estimate AI chatbot development cost, monthly support, and usage. See a worked client quote and open the editable example in the calculator.";
 const canonical = "https://llmmargin.com/blog/how-to-price-ai-support-chatbot";
 const published = "2026-11-27";
 const image = "https://llmmargin.com/opengraph.jpg";
@@ -92,8 +92,20 @@ export default function BlogSupportChatbotPricing() {
             </p>
           </section>
 
+          <section aria-labelledby="build-cost">
+            <h2 id="build-cost" className="mb-3 text-2xl font-bold">What goes into AI chatbot development cost?</h2>
+            <p>Estimate the one-time work to prepare the content, install the chatbot, test answers and handoffs, and train the client. For the single website chatbot in this example, budget 20 hours at $60 per hour.</p>
+            <ul className="mt-3 list-disc space-y-1 pl-5">
+              <li>4 hours to review help-center content and define coverage.</li>
+              <li>6 hours to configure retrieval, responses, and the website widget.</li>
+              <li>6 hours to test answers, failures, and human handoff.</li>
+              <li>4 hours for rollout, staff training, and handover.</li>
+            </ul>
+            <p className="mt-3">That is $1,200 in direct build labor. A 20% buffer brings modeled delivery cost to $1,440. At a 60% gross margin target, the setup price is {money(example.setupFee)}. Price a second channel, new knowledge sources, or custom help-desk integration separately.</p>
+          </section>
+
           <section aria-labelledby="cost-math">
-            <h2 id="cost-math" className="mb-3 text-2xl font-bold">Calculate the setup fee and retainer</h2>
+            <h2 id="cost-math" className="mb-3 text-2xl font-bold">Calculate the monthly delivery cost and retainer</h2>
             <p className="mb-4">
               Start with 10,000 requests per month and two model calls per request. Each call
               averages 2,000 input tokens and 500 output tokens. For this example, assume $3 per
@@ -179,12 +191,13 @@ export default function BlogSupportChatbotPricing() {
               Open the example, adjust the scope and numbers, and preview your quote free without signing in.
             </p>
             <Button asChild>
-              <a href={calculator}>Open the example in the calculator</a>
+              <a href={calculator}>Open the editable chatbot quote</a>
             </Button>
             <p className="mt-4 text-sm text-muted-foreground">
               Compare <Link href="/blog/ai-automation-retainer-pricing" className="font-medium text-primary underline">retainer billing options</Link> or
               adapt the <Link href="/blog/ai-automation-proposal-template" className="font-medium text-primary underline">automation proposal template</Link> for another client workflow.
             </p>
+            <p className="mt-3 text-sm text-muted-foreground">For integrations and broader scope, use the <Link href="/blog/ai-agent-development-cost" className="font-medium text-primary underline">AI agent development cost guide</Link>.</p>
           </section>
         </div>
       </div>

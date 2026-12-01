@@ -112,8 +112,11 @@ export async function routeQuotes(request: Request, env: Env, userId: string) {
     if (typeof sessionId !== "string" || !/^cs_[\w]+$/.test(sessionId)) throw new HttpError(400, "Invalid checkout session.");
     const checkout = await stripeClient(env).checkout.sessions.retrieve(sessionId);
     if (checkout.metadata?.userId !== userId || checkout.metadata?.quoteId !== id) throw new HttpError(404, "Checkout not found.");
-    await fulfillQuote(env, checkout);
-    return json({ exportUnlocked: await canExport(env, userId, id), paymentStatus: checkout.payment_status });
+    const fulfilled = await fulfillQuote(env, checkout);
+    const purchaseConfirmed = fulfilled && checkout.payment_status === "paid" && !!(await env.DB.prepare(
+      "SELECT 1 FROM quote_purchases WHERE quote_id = ? AND user_id = ? AND checkout_session_id = ? AND revoked_at IS NULL",
+    ).bind(id, userId, sessionId).first());
+    return json({ exportUnlocked: await canExport(env, userId, id), paymentStatus: checkout.payment_status, purchaseConfirmed });
   }
   if (action === "export" && request.method === "GET") {
     if (!await canExport(env, userId, id)) return json({ error: "Purchase this quote export or use an active Pro subscription.", checkoutUrl: `/quote/${id}`, priceCents: QUOTE_PRICE_CENTS, currency: "usd" }, 402);

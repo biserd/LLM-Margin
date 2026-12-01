@@ -64,7 +64,7 @@ test("Cloudflare Worker quote and agent integration",async t=>{
     for(const path of ["/openapi.json","/.well-known/api-catalog","/.well-known/agent-card.json","/.well-known/mcp/server-card.json","/.well-known/oauth-authorization-server","/.well-known/oauth-protected-resource"]) {const r=await call(path);assert.equal(r.status,200,path);await r.json();}
     const index=await (await call("/.well-known/agent-skills/index.json")).json();const skill=await (await call(new URL(index.skills[0].url).pathname)).text();assert.equal(index.skills[0].digest,"sha256:"+createHash("sha256").update(skill).digest("hex"));
     assert.equal((await call("/.well-known/absent.json")).status,404);
-    const md=await call("/",{headers:{Accept:"text/markdown"}});assert.equal(md.status,200);assert.match(md.headers.get("Content-Type"),/text\/markdown/);assert.match(md.headers.get("Vary"),/Accept/);assert.match(await md.text(),/Price your AI service/);
+    const md=await call("/",{headers:{Accept:"text/markdown"}});assert.equal(md.status,200);assert.match(md.headers.get("Content-Type"),/text\/markdown/);assert.match(md.headers.get("Vary"),/Accept/);assert.match(await md.text(),/Price your AI automation project/);
     assert.equal((await call("/missing/index.md")).status,404);
     const html=await call("/",{headers:{Accept:"text/markdown;q=0,text/html;q=1"}});assert.match(html.headers.get("Content-Type"),/text\/html/);
   });

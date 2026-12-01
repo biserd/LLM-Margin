@@ -13,6 +13,24 @@ interface Post {
 
 const posts: Post[] = [
   {
+    slug: "/blog/ai-automation-agency-pricing",
+    title: "AI Automation Agency Pricing for Client Projects",
+    description: "Price discovery, setup, support, and overages with an editable lead-routing quote.",
+    keywords: "AI automation agency pricing, setup fee, monthly retainer",
+    readMins: 4,
+    date: "2026-11-30",
+    category: "Client Pricing",
+  },
+  {
+    slug: "/blog/ai-agent-development-cost",
+    title: "AI Agent Development Cost to Build and Run",
+    description: "Estimate engineering hours, integrations, testing, and monthly usage with a worked document intake quote.",
+    keywords: "AI agent development cost, agent implementation, agent operating cost",
+    readMins: 4,
+    date: "2026-11-30",
+    category: "Client Pricing",
+  },
+  {
     slug: "/blog/llm-budget-management",
     title: "LLM Budget Management for Small Teams",
     description:
@@ -26,7 +44,7 @@ const posts: Post[] = [
     slug: "/blog/ai-automation-roi",
     title: "How to Calculate AI Automation ROI and Payback",
     description:
-      "Use a worked client quote to calculate first-year ROI, payback, and the minimum adoption a project needs.",
+      "Use the interactive ROI calculator to test first-year return, payback, and the adoption a client project needs.",
     keywords: "AI automation ROI, payback period, client business case",
     readMins: 3,
     date: "2026-11-30",

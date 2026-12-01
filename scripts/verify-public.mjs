@@ -10,10 +10,10 @@ async function get(path,accept) {
 }
 for(const path of ["/","/ai-service-pricing-calculator","/pricing","/agents","/margin-calculator","/tools"]) {
   const r=await get(path,"text/html");assert.match(r.headers.get("Content-Type"),/text\/html/);assert.match(r.headers.get("Link"),/api-catalog/);assert.match(r.headers.get("Content-Signal"),/ai-input=yes/);
-  const html=await r.text();assert.match(html,/<h1/);if(path==="/") assert.match(html,/Price your AI service/);
+  const html=await r.text();assert.match(html,/<h1/);if(path==="/") assert.match(html,/Price your AI automation project/);
 }
 for(const path of ["/openapi.json","/.well-known/api-catalog","/.well-known/agent-card.json","/.well-known/mcp/server-card.json","/.well-known/oauth-authorization-server","/.well-known/oauth-protected-resource","/.well-known/oauth-protected-resource/agent","/.well-known/agent-skills/index.json","/.well-known/webmcp.json"]) await (await get(path)).json();
-const md=await get("/","text/markdown");assert.match(md.headers.get("Content-Type"),/text\/markdown/);assert.match(md.headers.get("Vary"),/Accept/);assert.match(await md.text(),/Price your AI service/);
+const md=await get("/","text/markdown");assert.match(md.headers.get("Content-Type"),/text\/markdown/);assert.match(md.headers.get("Vary"),/Accept/);assert.match(await md.text(),/Price your AI automation project/);
 assert.ok((await (await get("/","application/json")).json()).agents.length>=1);
 assert.match(await (await get("/auth.md")).text(),/PKCE/);
 assert.match(await (await get("/robots.txt")).text(),/Content-Signal:/);

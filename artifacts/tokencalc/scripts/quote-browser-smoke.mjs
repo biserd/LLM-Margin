@@ -17,7 +17,7 @@ try {
   });
   await page.setViewport({width:1440,height:1000});
   await page.goto(base,{waitUntil:"domcontentloaded"});
-  await page.waitForSelector("main h1");assert.match(await page.$eval("main h1",el=>el.textContent),/Price your AI service/);
+  await page.waitForSelector("main h1");assert.match(await page.$eval("main h1",el=>el.textContent),/Price your AI automation project/);
   await page.screenshot({path:new URL("home-desktop.png",output).pathname.replace(/^\/([A-Z]:)/,"$1"),fullPage:true});
   await page.goto(base+"/ai-service-pricing-calculator",{waitUntil:"domcontentloaded"});
   await page.waitForSelector('[data-testid="quote-retainer"]');

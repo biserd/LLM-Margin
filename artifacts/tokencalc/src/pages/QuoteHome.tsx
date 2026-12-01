@@ -5,16 +5,16 @@ export default function QuoteHome() {
   return (
     <>
       <title>
-        Price Your AI Service. Send a Better Client Quote. | LLM Margin
+        AI Automation Quotes for Agencies | LLM Margin
       </title>
       <meta
         name="description"
-        content="AI service pricing for freelancers and small agencies. Calculate delivery costs, protect your margin, and turn your estimate into a client-ready proposal. Start free."
+        content="Price client automation projects from build hours, support, and model usage. Calculate a setup fee and monthly retainer, then preview a client-ready quote."
       />
       <link rel="canonical" href="https://llmmargin.com/" />
       <meta
         property="og:title"
-        content="Price your AI service. Send a better client quote."
+        content="Price your AI automation project"
       />
       <meta
         property="og:description"
@@ -28,18 +28,17 @@ export default function QuoteHome() {
               For AI freelancers & small agencies
             </p>
             <h1 className="text-4xl md:text-6xl font-bold tracking-tight leading-[1.08]">
-              Price your AI service.
+              Price your AI automation project.
               <br />
-              <span className="text-primary">Protect your margin.</span>
+              <span className="text-primary">Send a client-ready quote.</span>
             </h1>
             <p className="text-lg text-muted-foreground mt-6 max-w-xl">
-              Your client wants a quote—not a token spreadsheet. Turn model
-              costs, delivery hours, and support into a clear setup fee and
-              monthly retainer.
+              Turn build hours, support, and model usage into a setup fee,
+              monthly retainer, and usage allowance your client can review.
             </p>
             <Button asChild size="lg" className="mt-8">
               <Link href="/ai-service-pricing-calculator">
-                Build my client quote <ArrowRight className="ml-2 w-4 h-4" />
+                Price my project <ArrowRight className="ml-2 w-4 h-4" />
               </Link>
             </Button>
             <p className="mt-3 text-sm text-muted-foreground">
@@ -118,6 +117,7 @@ export default function QuoteHome() {
             operations. Internal knowledge tools. Start with one client project
             and make the assumptions explicit.
           </p>
+          <p className="mt-3"><Link href="/blog/ai-automation-agency-pricing" className="font-medium text-primary underline">See a worked agency pricing example</Link></p>
         </div>
         <div className="border-l-4 border-primary pl-6">
           <h2 className="text-xl font-semibold">

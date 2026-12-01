@@ -30,6 +30,8 @@ BLOGS = {
     ORIGIN + "/blog/llm-budget-management",
     ORIGIN + "/blog/ai-automation-roi",
     ORIGIN + "/blog/ai-agent-cost-per-task",
+    ORIGIN + "/blog/ai-automation-agency-pricing",
+    ORIGIN + "/blog/ai-agent-development-cost",
 }
 
 

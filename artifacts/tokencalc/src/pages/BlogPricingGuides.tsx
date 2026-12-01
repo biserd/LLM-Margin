@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "wouter";
+import { Button } from "@/components/ui/button";
+import { agencyExampleSlug, agencyQuoteExample, agentExampleSlug, agentQuoteExample, quoteExampleUrl } from "@/lib/quote-examples";
+import { calculateQuote, money, type QuoteInput } from "../../../api-server/src/worker/quote-model";
 import { BlogAgentScenario, BlogBudgetScenario, BlogRoiScenario } from "./BlogPricingScenarios";
 
 const site = "https://llmmargin.com";
@@ -107,6 +110,99 @@ const quoteBuilder = "/ai-service-pricing-calculator";
 const creditCalculator = "/tools/ai-credits-pricing-calculator";
 const linkStyle = "font-medium text-primary underline underline-offset-4";
 
+function WorkedQuote({ input, href }: { input: QuoteInput; href: string }) {
+  const result = calculateQuote(input);
+  return (
+    <div className="space-y-4 rounded-xl border bg-card p-5 sm:p-6">
+      <p className="font-semibold">{input.title}</p>
+      <p>{input.scope}</p>
+      <PricingTable caption="Illustrative client quote in USD" headers={["Quote line", "Amount"]} rows={[
+        ["One-time setup", money(result.setupFee)],
+        ["Monthly retainer", money(result.minimumRetainer)],
+        ["Included requests per month", result.includedRequests.toLocaleString("en-US")],
+        ["Model usage overage per 1,000 requests", money(result.overagePer1000)],
+        ["First month before overages and taxes", money(result.firstMonthTotal)],
+      ]} />
+      <Button asChild><a href={href}>Open this editable quote</a></Button>
+    </div>
+  );
+}
+
+export function AiAutomationAgencyPricing() {
+  const quote = calculateQuote(agencyQuoteExample);
+  return (
+    <PricingArticle
+      slug="ai-automation-agency-pricing"
+      title="AI Automation Agency Pricing for Client Projects"
+      seoTitle="AI Automation Agency Pricing Guide | LLM Margin"
+      description="Price AI automation work from discovery through setup and monthly support. Use a worked quote with a usage allowance, overages, and a margin target."
+      intro="Price a client automation project in three parts. Scope discovery, quote a one-time setup fee for the build, and set a monthly retainer for support and included usage. Calculate the minimum price for each part before you commit to a figure."
+      published="2026-11-30"
+    >
+      <Section title="What should an AI automation agency charge for?">
+        <p>Use discovery to answer the questions that can change the quote. Identify the systems you need to connect, request sample records, and agree on the cases staff must review. If you sell discovery separately, list its deliverables and state how any credit applies to the build.</p>
+        <p>For this example, quote one shared inbox and one CRM. The workflow classifies incoming leads, suggests an owner, and drafts a reply for staff approval. Acceptance covers routing and draft quality on a client-approved sample. Price a second inbox, new integrations, or automatic replies as separate work.</p>
+      </Section>
+      <Section title="Calculate setup, monthly support, and usage">
+        <p>Build a cost estimate using your internal delivery rate. This example allows 24 setup hours at $75 an hour, including discovery within the setup scope. Monthly delivery includes four support hours, $55 for hosting and tools, and $20 in model usage for 4,000 requests at $0.005 each.</p>
+        <p>Setup labor costs $1,800. With a 20% buffer, the cost is $2,160. Divide by 0.50 for a 50% target gross margin to get a setup fee of <strong>{money(quote.setupFee)}</strong>. The monthly cost is $375 before the buffer and $450 after it, which gives a <strong>{money(quote.minimumRetainer)} monthly retainer</strong> at the same margin.</p>
+        <p>State how the client approves overages. An extra 1,000 requests adds $5 in model cost at these assumptions, or {money(quote.overagePer1000)} after the buffer and margin. If extra requests also increase support or hosting costs, quote those separately.</p>
+      </Section>
+      <Section title="Send a quote the client can approve">
+        <p>Put the scope, fees, and included usage together. Clarify which credentials or samples the client supplies, who signs off, and how you handle changes. The sample below keeps internal hourly costs in the agency’s worksheet.</p>
+        <WorkedQuote input={agencyQuoteExample} href={quoteExampleUrl(agencyExampleSlug)} />
+        <p>Attach acceptance checks using the <Link href="/blog/ai-automation-proposal-template" className={linkStyle}>automation proposal template</Link>. Compare usage billing structures in the <Link href="/blog/ai-automation-retainer-pricing" className={linkStyle}>retainer pricing guide</Link>.</p>
+      </Section>
+      <GuideFaq questions={[
+        ["Should I charge separately for discovery?", "Charge a separate discovery fee when the client needs a scoping deliverable or the build is too uncertain to price. Define the deliverable and say up front whether the fee applies as a credit."],
+        ["What should the monthly retainer include?", "List the workflows to monitor, support hours, included usage, and the reporting or response commitments. Put major changes and extra integrations in a change order."],
+        ["How can I show the client the value of the project?", "Use the client’s volume, net time saved after review, and expected adoption to calculate the value of released capacity. Subtract recurring fees before estimating payback."],
+      ]} />
+      <p>Check the business case with the <Link href="/blog/ai-automation-roi" className={linkStyle}>AI automation ROI calculator</Link>. For work with multiple model calls or added integrations, use the <Link href="/blog/ai-agent-development-cost" className={linkStyle}>AI agent development cost example</Link>.</p>
+    </PricingArticle>
+  );
+}
+
+export function AiAgentDevelopmentCost() {
+  const quote = calculateQuote(agentQuoteExample);
+  return (
+    <PricingArticle
+      slug="ai-agent-development-cost"
+      title="AI Agent Development Cost to Build and Run"
+      seoTitle="AI Agent Development Cost Guide | LLM Margin"
+      description="Estimate AI agent development cost from engineering hours, integrations, testing, and monthly usage. Open a worked build-and-run quote."
+      intro={`Estimate AI agent development cost by pricing implementation and ongoing operation separately. The document intake example costs the client ${money(quote.setupFee)} to build and ${money(quote.minimumRetainer)} per month to run. It includes an inventory integration and human review.`}
+      published="2026-11-30"
+    >
+      <Section title="What drives the one-time build cost?">
+        <p>Count every system the agent reads or writes to, the staff approval steps, and the cases that need testing. The example reads purchase orders from one inbox, checks them against one inventory list, and sends exceptions to staff. The client provides sample orders and the expected fields before build starts.</p>
+        <PricingTable caption="Illustrative document intake agent build in hours" headers={["Build task", "Hours"]} rows={[
+          ["Scope the workflow and define acceptance", "6"],
+          ["Connect inbox and inventory access", "10"],
+          ["Build extraction, validation, and exception routing", "14"],
+          ["Test normal orders and failure cases", "8"],
+          ["Deploy, train staff, and hand off", "4"],
+          ["Total", "42"],
+        ]} />
+        <p>At $80 an hour, the build costs $3,360 in direct labor. Apply a 15% buffer to get $3,864. Divide by 0.50 for a 50% gross margin target and the modeled setup fee is <strong>{money(quote.setupFee)}</strong>.</p>
+      </Section>
+      <Section title="How much does the agent cost to run?">
+        <p>At 2,500 documents per month, two model calls per document cost $45 at the illustrative token rates in the editable quote. Add $85 for hosting and tools and $400 for five hours of agency support. Monthly delivery costs $530 before the buffer and $609.50 after it, giving a <strong>{money(quote.minimumRetainer)} retainer</strong> at the same margin.</p>
+        <p>Budget staff review separately if the customer handles it. If your team provides manual review, add its time to delivery cost. Test the estimate on a sample of short and long orders, then measure retries and acceptance before signing off on the monthly allowance.</p>
+      </Section>
+      <Section title="Open the worked build-and-run quote">
+        <WorkedQuote input={agentQuoteExample} href={quoteExampleUrl(agentExampleSlug)} />
+        <p>To compare production configurations, use the <Link href="/blog/ai-agent-cost-per-task" className={linkStyle}>cost per accepted task calculator</Link>. Use the <Link href="/blog/ai-automation-agency-pricing" className={linkStyle}>agency pricing guide</Link> to choose how to quote discovery and extra scope.</p>
+      </Section>
+      <GuideFaq questions={[
+        ["How do I price a pilot?", "Pick one workflow, one integration, and an agreed set of test cases. Add implementation, review, and handoff hours before you set the fixed price."],
+        ["What costs increase as agent usage grows?", "Model calls, paid tool calls, storage, and human review can all rise with volume. Recheck the cost at the rate you expect in a busy month."],
+        ["When should I revise the estimate?", "Re-estimate when the client adds a system, changes acceptance criteria, or introduces substantially longer or more complex inputs."],
+      ]} />
+    </PricingArticle>
+  );
+}
+
 export function AiAutomationRetainer() {
   return (
     <PricingArticle
@@ -153,6 +249,7 @@ export function AiAutomationRetainer() {
         <p>State the included runs, overage charge, notification threshold, and who can approve extra volume. For this example, notify the client at 2,400 completed runs and get their consent before billing beyond the allowance. Review the rate if usage repeatedly exceeds the allowance or the workflow changes.</p>
         <p>Use the <Link href={quoteBuilder} className={linkStyle}>AI service pricing calculator</Link> to try your own costs. For the client-facing scope, use the <Link href="/blog/ai-automation-proposal-template" className={linkStyle}>AI automation proposal template</Link>.</p>
         <p>Use the quoted fee to <Link href="/blog/ai-automation-roi" className={linkStyle}>calculate the client’s payback period</Link> at two adoption levels.</p>
+        <p>For discovery and one-time implementation, see the <Link href="/blog/ai-automation-agency-pricing" className={linkStyle}>complete agency pricing example</Link>.</p>
       </Section>
     </PricingArticle>
   );
@@ -299,13 +396,14 @@ export function AiAutomationRoi() {
     <PricingArticle
       slug="ai-automation-roi"
       title="How to Calculate AI Automation ROI and Payback"
-      seoTitle="AI Automation ROI and Payback Formula | LLM Margin"
-      description="Calculate AI automation ROI from eligible volume, adoption, and review time. Use a worked client quote to test payback at two adoption levels."
+      seoTitle="AI Automation ROI Calculator | LLM Margin"
+      description="Use this AI automation ROI calculator to test adoption, time saved, running costs, and payback with a worked client quote."
       intro="Calculate AI automation ROI by subtracting setup and recurring costs from the value gained, then dividing by those costs for the same period. To estimate payback, divide the setup fee by monthly net benefit once usage is steady."
       published="2026-11-30"
     >
-      <Section title="How long will the automation take to pay back?">
+      <Section title="AI automation ROI calculator">
         <p>Subtract monthly running costs from monthly capacity value. Divide the setup fee by that net value when it is positive. Adjust adoption and net minutes saved to see how sensitive the quote is.</p>
+        <p>For monthly running cost, use your proposed retainer plus any vendor or support expenses still paid by the client. <a href={`${quoteBuilder}?source=automation-roi`} className={linkStyle}>Estimate the retainer in the quote builder</a>.</p>
         <BlogRoiScenario />
       </Section>
       <Section title="Measure the work the automation actually removes">
@@ -393,6 +491,7 @@ export function AiAgentCostPerTask() {
       ]} />
       <Section title="Use task cost in the rest of the plan">
         <p>Plan monthly provider spend with the <Link href="/blog/llm-budget-management" className={linkStyle}>LLM budget forecast calculator</Link>. Then compare delivery cost with the value of released staff time in the <Link href="/blog/ai-automation-roi" className={linkStyle}>AI automation ROI and payback calculator</Link>.</p>
+        <p>Estimate setup, integrations, and rollout with the <Link href="/blog/ai-agent-development-cost" className={linkStyle}>AI agent development cost guide</Link>.</p>
       </Section>
     </PricingArticle>
   );

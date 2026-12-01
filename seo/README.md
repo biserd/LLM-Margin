@@ -30,3 +30,13 @@ Set the Actions variable `SEO_GA4_PROPERTY_ID` to the numeric GA4 property ID an
 The runner reads Search Console finalized data in Pacific time. Blog candidates use page/query rows with at least 30 impressions and average positions 8–20. CTR candidates need at least 100 impressions and a materially weaker CTR than peers in the same device and two-position bucket. The peer pool requires five other pages and 500 impressions. These are eligibility thresholds. The skills still check search intent, quality and evidence before selecting an edit.
 
 The [seo-history branch](https://github.com/biserd/LLM-Margin/tree/seo-history/seo) keeps run records and pending measurements. GitHub also retains each run's record artifact. Only verified production changes open a measurement. Each title test locks the URL until the 28 complete post-release days can be measured. Source windows, clicks, impressions, CTR, average position, rendered metadata, indexing findings, AI mentions and cited URLs, and release status are recorded where available.
+
+## Quote funnel measurement
+
+In the existing GA4 property, use Organic Search sessions landing on the pricing calculator or a guide as the acquisition denominator. Review the path from `quote_builder_opened` to `quote_estimate_started`, `quote_preview_viewed`, and `quote_purchase_confirmed` on complete 28-day windows. Use the fixed `entry_point` event parameter to identify the calculator, an editorial example, the ROI link, or a saved quote. Register it as an event-scoped custom dimension to break down the events by that parameter in GA4. Use session channel and landing page for organic attribution.
+
+- An estimate starts at the first valid change to a pricing assumption or an intentional click on the quote preview.
+- A preview counts when the user chooses that link or brings at least half the proposal preview into view after starting an estimate.
+- A confirmed purchase counts when the returning browser verifies a paid checkout and a matching active purchase. Use payment records for all fulfilled purchases, including purchases where the browser does not return. A Pro unlock is excluded from this purchase event.
+
+Starts and previews deduplicate in a browser tab by entry point. Confirmed purchases deduplicate in that tab by saved quote. The events send the product, an allowlisted entry point, and the public calculator URL. Quote details, payment identifiers, and private quote URLs are excluded from the quote funnel events.

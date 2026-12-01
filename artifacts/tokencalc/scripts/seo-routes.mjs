@@ -24,6 +24,8 @@ export const STATIC_ROUTES = [
   "/blog/llm-budget-management",
   "/blog/ai-automation-roi",
   "/blog/ai-agent-cost-per-task",
+  "/blog/ai-automation-agency-pricing",
+  "/blog/ai-agent-development-cost",
   "/compare",
   "/tools",
 ];
