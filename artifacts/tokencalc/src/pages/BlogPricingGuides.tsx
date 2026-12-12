@@ -18,7 +18,7 @@ interface ArticleProps {
   children: ReactNode;
 }
 
-function PricingArticle({ slug, title, seoTitle, description, intro, published = "2026-11-27", children }: ArticleProps) {
+export function PricingArticle({ slug, title, seoTitle, description, intro, published = "2026-11-27", children }: ArticleProps) {
   const canonical = `${site}/blog/${slug}`;
   const dateLabel = new Date(published).toLocaleDateString("en-US", {
     year: "numeric",
@@ -47,7 +47,7 @@ function PricingArticle({ slug, title, seoTitle, description, intro, published =
             author: { "@type": "Organization", name: "LLM Margin", url: `${site}/` },
             publisher: { "@type": "Organization", name: "LLM Margin" },
             mainEntityOfPage: canonical,
-          }),
+          }).replace(/</g, "\\u003c"),
         }}
       />
       <header className="border-b bg-gradient-to-b from-primary/5 to-background">
@@ -65,7 +65,7 @@ function PricingArticle({ slug, title, seoTitle, description, intro, published =
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
       <h2 className="text-2xl font-bold">{title}</h2>
@@ -74,7 +74,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function GuideFaq({ questions }: { questions: [string, string][] }) {
+export function GuideFaq({ questions }: { questions: [string, string][] }) {
   return (
     <Section title="Frequently asked questions">
       {questions.map(([question, answer]) => (

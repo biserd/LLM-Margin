@@ -21,6 +21,7 @@ const Pricing = lazy(() => import("@/pages/Pricing"));
 const Terms = lazy(() => import("@/pages/Terms"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
 const Contact = lazy(() => import("@/pages/Contact"));
+const ResearchGuide = lazy(() => import("@/pages/ResearchGuide"));
 const Blog = lazy(() => import("@/pages/Blog"));
 const BlogCostPerUser = lazy(() => import("@/pages/BlogCostPerUser"));
 const BlogBudgetPlanning = lazy(() => import("@/pages/BlogBudgetPlanning"));
@@ -96,6 +97,7 @@ function Router() {
                 <AccountPage />
               </ProtectedRoute>
             </Route>
+            <Route path="/blog/:slug">{({ slug }) => <ResearchGuide slug={slug} />}</Route>
             <Route component={NotFound} />
           </Switch>
           <RouteMetadataDefaults />

@@ -2,7 +2,6 @@
 
 import base64
 from concurrent.futures import ThreadPoolExecutor
-import csv
 from datetime import date, datetime, timedelta, timezone
 import json
 import os
@@ -20,19 +19,6 @@ from seo_site import HISTORY, ORIGIN, ROOT, WORK, audit, load_history, read, req
 GSC_SCOPE = "https://www.googleapis.com/auth/webmasters.readonly"
 GA_SCOPE = "https://www.googleapis.com/auth/analytics.readonly"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
-BLOGS = {
-    ORIGIN + "/blog/how-to-calculate-llm-cost-per-user",
-    ORIGIN + "/blog/ai-api-budget-planning-for-startups",
-    ORIGIN + "/blog/how-to-price-ai-support-chatbot",
-    ORIGIN + "/blog/ai-automation-retainer-pricing",
-    ORIGIN + "/blog/ai-automation-proposal-template",
-    ORIGIN + "/blog/how-to-price-ai-credits",
-    ORIGIN + "/blog/llm-budget-management",
-    ORIGIN + "/blog/ai-automation-roi",
-    ORIGIN + "/blog/ai-agent-cost-per-task",
-    ORIGIN + "/blog/ai-automation-agency-pricing",
-    ORIGIN + "/blog/ai-agent-development-cost",
-}
 
 
 def api(url, payload=None, token=None, form=False):
@@ -89,6 +75,38 @@ def metrics(row):
     }
 
 
+def candidates(queries, rows, page_rows, pending):
+    pending_urls = {item["url"] for item in pending if item["kind"] in {"title", "blog"}}
+    blog = sorted(
+        (row for row in queries if row["url"].startswith(ORIGIN + "/blog/") and row["url"] not in pending_urls
+         and 8 <= row["position"] <= 20 and row["impressions"] >= 30),
+        key=lambda row: (-row["impressions"], row["position"]),
+    )
+    top_queries = {}
+    for row in sorted(queries, key=lambda item: -item["impressions"]):
+        top_queries.setdefault(row["url"], row["query"])
+    title = []
+    for row in rows:
+        url, device = row["keys"]
+        if (url in pending_urls or url not in top_queries or url not in page_rows
+                or row["impressions"] < 100 or row["position"] > 20):
+            continue
+        peers = [peer for peer in rows if peer["keys"] != row["keys"] and peer["keys"][1] == device
+                 and int((peer["position"] - 1) / 2) == int((row["position"] - 1) / 2)]
+        impressions = sum(peer["impressions"] for peer in peers)
+        if len(peers) < 5 or impressions < 500:
+            continue
+        benchmark = sum(peer["clicks"] for peer in peers) / impressions
+        if benchmark > 0 and row["ctr"] < 0.7 * benchmark and benchmark - row["ctr"] >= 0.003:
+            title.append({"url": url, "query": top_queries[url], "device": device, **metrics(row),
+                          "baseline_page": page_rows[url], "peer_ctr": benchmark,
+                          "peer_count": len(peers), "peer_impressions": impressions,
+                          "estimated_click_gap": (benchmark - row["ctr"]) * row["impressions"]})
+    title.sort(key=lambda row: -row["estimated_click_gap"])
+
+    return blog, title
+
+
 def gsc(token, property_id, pages, pending):
     endpoint = "https://www.googleapis.com/webmasters/v3/sites/" + quote(property_id, safe="") + "/searchAnalytics/query"
 
@@ -126,33 +144,7 @@ def gsc(token, property_id, pages, pending):
     rows = [row for row in search(start, end, ["page", "device"]).get("rows", [])
             if row["keys"][0] in pages and row["impressions"] >= 20]
     page_rows = {row["keys"][0]: metrics(row) for row in search(start, end, ["page"]).get("rows", [])}
-    pending_urls = {item["url"] for item in pending if item["kind"] in {"title", "blog"}}
-    blog = sorted(
-        (row for row in queries if row["url"] in BLOGS - pending_urls
-         and 8 <= row["position"] <= 20 and row["impressions"] >= 30),
-        key=lambda row: (-row["impressions"], row["position"]),
-    )
-    top_queries = {}
-    for row in sorted(queries, key=lambda item: -item["impressions"]):
-        top_queries.setdefault(row["url"], row["query"])
-    title = []
-    for row in rows:
-        url, device = row["keys"]
-        if (url in pending_urls or url not in top_queries or url not in page_rows
-                or row["impressions"] < 100 or row["position"] > 20):
-            continue
-        peers = [peer for peer in rows if peer["keys"] != row["keys"] and peer["keys"][1] == device
-                 and int((peer["position"] - 1) / 2) == int((row["position"] - 1) / 2)]
-        impressions = sum(peer["impressions"] for peer in peers)
-        if len(peers) < 5 or impressions < 500:
-            continue
-        benchmark = sum(peer["clicks"] for peer in peers) / impressions
-        if benchmark > 0 and row["ctr"] < 0.7 * benchmark and benchmark - row["ctr"] >= 0.003:
-            title.append({"url": url, "query": top_queries[url], "device": device, **metrics(row),
-                          "baseline_page": page_rows[url], "peer_ctr": benchmark,
-                          "peer_count": len(peers), "peer_impressions": impressions,
-                          "estimated_click_gap": (benchmark - row["ctr"]) * row["impressions"]})
-    title.sort(key=lambda row: -row["estimated_click_gap"])
+    blog, title = candidates(queries, rows, page_rows, pending)
 
     def measure(item):
         first = date.fromisoformat(item["published_pacific"]) + timedelta(days=1)
@@ -179,7 +171,7 @@ def gsc(token, property_id, pages, pending):
     return {"status": "checked", "property": property_id, "window": [str(start), str(end)],
             "blog_candidates": blog[:10], "title_candidates": title[:10], "measurements": measured,
             "blog_position_progress": progress,
-            "queries": sorted(queries, key=lambda row: -row["impressions"])[:300]}
+            "pages": page_rows, "devices": rows, "queries": sorted(queries, key=lambda row: -row["impressions"])[:3000]}
 
 
 def unchecked(reason):
@@ -205,57 +197,6 @@ def index_status(url, token, property_id):
                  {"inspectionUrl": url, "siteUrl": property_id}, token)["inspectionResult"]["indexStatusResult"]
     return {key: result.get(key) for key in ("verdict", "coverageState", "robotsTxtState",
                                             "indexingState", "googleCanonical", "lastCrawlTime")}
-
-
-def serp_request(key, **params):
-    return api("https://serpapi.com/search.json?" + urlencode({**params, "api_key": key}))
-
-
-def serp(key, query, device="desktop"):
-    return serp_request(key, engine="google", q=query, gl="us", hl="en", google_domain="google.com",
-                        device=device.lower())
-
-
-def research_serps(key, candidates, comparison_queries):
-    targets = [(row["query"], row.get("device", "desktop").lower()) for row in candidates]
-    targets += [(query, "desktop") for query in comparison_queries]
-    results = {}
-    for query, device in dict.fromkeys(targets):
-        if device not in {"mobile", "desktop", "tablet"}:
-            continue
-        def load():
-            rows = serp(key, query, device).get("organic_results", [])
-            return {"status": "checked", "results": [
-                {key: row.get(key) for key in ("position", "title", "link", "snippet")}
-                for row in rows[:10]
-            ]}
-        results[f"{device}:{query}"] = check("SERP", load)
-    return {"status": "checked", "locale": "US/en", "comparison_queries": comparison_queries, "results": results}
-
-
-def visibility(text, citations):
-    urls = sorted({url for url in citations if isinstance(url, str) and url.startswith("https://")})
-    return {"status": "checked", "mentioned": bool(re.search(r"\bllm\s*margin\b", text, re.I)),
-            "cited_urls": urls, "brand_cited_urls": [url for url in urls if site_url(url)]}
-
-
-def ai_overview(key, query):
-    result = serp(key, query).get("ai_overview")
-    if not result:
-        return {"status": "not_shown", "mentioned": None, "cited_urls": []}
-    if result.get("page_token"):
-        result = serp_request(key, engine="google_ai_overview", page_token=result["page_token"])["ai_overview"]
-    if not result.get("text_blocks"):
-        return unchecked("Overview response did not include answer text")
-    return visibility(json.dumps(result["text_blocks"]),
-                      [item.get("link") for item in result.get("references", [])])
-
-
-def perplexity(key, query):
-    result = api("https://api.perplexity.ai/v1/sonar", {
-        "model": "sonar", "messages": [{"role": "user", "content": query}], "max_tokens": 800,
-    }, key)
-    return visibility(result["choices"][0]["message"]["content"], result.get("citations", []))
 
 
 def analytics(service_account, property_id):
@@ -301,26 +242,11 @@ def main():
             ]
         else:
             console = indexing = token
-    serp_key = os.getenv("SERPAPI_API_KEY")
-    pplx_key = os.getenv("PERPLEXITY_API_KEY")
-    defaults = read(ROOT / "seo/queries.json")["comparison_research"]
-    with (ROOT / "seo/keyword-map.csv").open(encoding="utf-8", newline="") as file:
-        mapped = list(csv.DictReader(file))
-    live_queries = {row["query"] for row in mapped if row["status"] == "live"}
-    gaps = [row["query"] for row in mapped if row["intent"] == "comparison" and row["status"] == "gap"]
-    comparison_queries = [query for query in dict.fromkeys([*gaps, *defaults]) if query not in live_queries][:3]
-    serp_data = (research_serps(serp_key, console.get("blog_candidates", [])[:3] +
-                              console.get("title_candidates", [])[:3], comparison_queries)
-                 if serp_key else unchecked("SERPAPI_API_KEY is missing"))
-    ai = {}
-    for query in read(ROOT / "seo/queries.json")["ai_visibility"]:
-        ai[query] = {
-            "ChatGPT Search": unchecked("No ChatGPT Search measurement integration is configured"),
-            "Perplexity Sonar": (check("Perplexity", lambda: perplexity(pplx_key, query))
-                                 if pplx_key else unchecked("PERPLEXITY_API_KEY is missing")),
-            "Google AI Overviews": (check("Google AI Overviews", lambda: ai_overview(serp_key, query))
-                                    if serp_key else unchecked("SERPAPI_API_KEY is missing")),
-        }
+    # No direct paid calls. Only the daily Codex job may redeem a D1 reservation.
+    serp_data = unchecked("Use budgeted research or Chrome")
+    ai = {query: {surface: unchecked("Requires direct observation")
+                  for surface in ("ChatGPT Search", "Perplexity Sonar", "Google AI Overviews")}
+          for query in read(ROOT / "seo/queries.json")["ai_visibility"]}
     property_id = os.getenv("SEO_GA4_PROPERTY_ID")
     ga = (check("GA4", lambda: analytics(service_account, property_id)) if property_id and service_account
           else unchecked("SEO_GA4_PROPERTY_ID and GSC_SERVICE_ACCOUNT_JSON are required"))

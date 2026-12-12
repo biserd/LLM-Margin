@@ -53,9 +53,13 @@ function resolveChromium() {
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const distDir = path.resolve(__dirname, "..", "dist", "public");
+const review = process.argv.includes("--review");
+const distDir = path.resolve(__dirname, "..", "dist", review ? "review" : "public");
 
-const ROUTES = ALL_ROUTES;
+const ROUTES = review
+  ? ALL_ROUTES.filter(route => !route.startsWith("/compare/") && !route.startsWith("/tools/") ||
+      route === process.argv.at(-1))
+  : ALL_ROUTES;
 
 const rawBase = process.env.BASE_PATH || "/";
 const basePath = rawBase.endsWith("/") ? rawBase.slice(0, -1) : rawBase;

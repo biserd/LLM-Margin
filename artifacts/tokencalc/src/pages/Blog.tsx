@@ -1,3 +1,4 @@
+import { guides } from "@/lib/guides";
 import { Link } from "wouter";
 import { SeoFooter } from "@/components/SeoFooter";
 
@@ -12,6 +13,10 @@ interface Post {
 }
 
 const posts: Post[] = [
+  ...guides.map(({slug, title, description, query, date, sections}) => ({
+    slug: "/blog/" + slug, title, description, keywords: query, date, category: "Engineering",
+    readMins: Math.max(1, Math.ceil(sections.flatMap(s => s.paragraphs).join(" ").split(/\s+/).length / 220)),
+  })),
   {
     slug: "/blog/ai-automation-agency-pricing",
     title: "AI Automation Agency Pricing for Client Projects",

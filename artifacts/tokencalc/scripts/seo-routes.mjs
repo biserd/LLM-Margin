@@ -148,4 +148,32 @@ export const COMPARE_PAIR_SLUGS = [
 export const COMPARE_ROUTES = COMPARE_PAIR_SLUGS.map((s) => `/compare/${s}`);
 export const ACQUISITION_TOOL_ROUTES = ACQUISITION_TOOL_SLUGS.map((s) => `/tools/${s}`);
 
-export const ALL_ROUTES = [...STATIC_ROUTES, ...ACQUISITION_TOOL_ROUTES, ...COMPARE_ROUTES];
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+
+const directory = new URL("../src/content/guides/", import.meta.url);
+const fixed = [...STATIC_ROUTES, ...ACQUISITION_TOOL_ROUTES, ...COMPARE_ROUTES];
+const files = existsSync(directory) ? readdirSync(directory).filter(f => f.endsWith(".json")).sort() : [];
+export const GUIDE_ROUTES = files.map(file => "/blog/" + file.slice(0, -5));
+export const ALL_ROUTES = [...fixed, ...GUIDE_ROUTES];
+const titles = new Set();
+for (const file of files) {
+  const page = JSON.parse(readFileSync(new URL(file, directory), "utf8"));
+  const plain = value => typeof value === "string" && value.trim() && !/[<>]/.test(value);
+  const links = page.links;
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*\.json$/.test(file) ||
+      fixed.includes("/blog/" + file.slice(0, -5)) ||
+      ![page.query, page.title, page.seoTitle, page.intro, page.description].every(plain) ||
+      titles.has(page.seoTitle) || !/^\d{4}-\d{2}-\d{2}$/.test(page.date) ||
+      new Date(page.date).toISOString().slice(0, 10) !== page.date ||
+      !Array.isArray(page.sections) || page.sections.length < 2 ||
+      !page.sections.every(s => plain(s.title) && Array.isArray(s.paragraphs) &&
+        s.paragraphs.length && s.paragraphs.every(plain) && (!s.code || typeof s.code === "string")) ||
+      !Array.isArray(page.faq) || !page.faq.length ||
+      !page.faq.every(pair => Array.isArray(pair) && pair.length === 2 && pair.every(plain)) ||
+      !Array.isArray(links) || !links.every(([label, href]) => plain(label) && plain(href) &&
+        (ALL_ROUTES.includes(href) || /^https:\/\/[a-z0-9.-]+\//i.test(href))) ||
+      !links.some(([, href]) => fixed.includes(href)) || !links.some(([, href]) => href.startsWith("https://"))) {
+    throw new Error("Invalid, duplicate or unsourced guide " + file);
+  }
+  titles.add(page.seoTitle);
+}

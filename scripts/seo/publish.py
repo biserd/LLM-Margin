@@ -1,167 +1,144 @@
-"""Publish a validated patch via the configured Worker, with separate credentials."""
-
+"""Reconcile exact GitHub editorial revisions. Only the owner can release one by merging."""
+from datetime import date, datetime, timedelta
 import json
-import os
-from pathlib import Path
-import re
-import shutil
+from shutil import which
 import subprocess
-import tempfile
 import time
+from zoneinfo import ZoneInfo
 
-from release import PATCH, RECORD, check_patch, log
-from seo_site import DIST, HISTORY, HISTORY_REF, ROOT, WORK, read
-
-
-def run(*args, cwd=ROOT, check=True, capture=False):
-    return subprocess.run(args, cwd=cwd, check=check, text=True, capture_output=capture)
+import ledger
+from release import REPO, built, cmd, pull, scope, today, validate_page
+from seo_site import ROOT, WORK, audit, write, request
 
 
-def git(*args):
-    return run("git", *args, capture=True).stdout.strip()
+def decision(item, pr):
+    if (pr["base"]["ref"] != "main" or pr["base"]["repo"]["full_name"] != REPO or
+            not pr["head"]["repo"] or pr["head"]["repo"]["full_name"] != REPO or
+            pr["head"]["ref"] != item["branch"] or pr["head"]["sha"] != item["sha"]
+            or pr.get("auto_merge") or item["pr"] != pr["number"]):
+        return "blocked"
+    if not pr["merged"]:
+        return "declined" if pr["state"] == "closed" else "pending"
+    if pr["draft"] or (pr.get("merged_by") or {}).get("login") != "biserd" or not pr["merge_commit_sha"]:
+        return "blocked"
+    return "merged"
 
 
-def command_json(*args):
-    return json.loads(run(*args, capture=True).stdout)
+def run(*args):
+    subprocess.run(args, cwd=ROOT, check=True)
 
 
-def current_worker():
-    deployments = command_json("pnpm", "exec", "wrangler", "deployments", "list", "--json")
-    versions = max(deployments, key=lambda item: item["created_on"])["versions"]
+def worker():
+    deployments = json.loads(cmd("node",str(ledger.WRANGLER),"deployments","list","--json"))
+    versions = max(deployments, key=lambda item:item["created_on"])["versions"]
     if len(versions) != 1 or versions[0]["percentage"] != 100:
-        raise ValueError("Production is on a split deployment")
+        raise ValueError("Cannot automatically update a split deployment")
     return versions[0]["version_id"]
 
 
-def verify(command):
-    return run("python", "scripts/seo/release.py", command, check=False).returncode == 0
-
-
-def sync_main():
-    run("git", "fetch", "origin", "+refs/heads/main:refs/remotes/origin/main")
-    return git("rev-parse", "refs/remotes/origin/main")
-
-
-def revert_source(commit):
-    if sync_main() != commit:
-        print("Main advanced after publishing. Source rollback requires a fresh diff.")
-        return False
-    reverted = run("git", "revert", "--no-edit", commit, check=False).returncode == 0
-    return reverted and run("git", "push", "origin", "HEAD:main", check=False).returncode == 0
-
-
-def protected_pull_request(record):
-    if os.getenv("SEO_HAS_PR_TOKEN") != "true":
-        print("Protected main requires SEO_GITHUB_TOKEN for pull request creation and merge events.")
-        return "blocked: SEO_GITHUB_TOKEN missing for protected branch"
-    if not command_json("gh", "api", "repos/" + os.environ["GITHUB_REPOSITORY"])["allow_auto_merge"]:
-        print("Enable Allow auto-merge in GitHub repository settings.")
-        return "blocked: GitHub Allow auto-merge is disabled"
-    branch = f"seo/automated-{record['run']}-{record['attempt']}"
-    run("git", "push", "origin", f"HEAD:refs/heads/{branch}")
-    pr = run("gh", "pr", "create", "--base", "main", "--head", branch,
-             "--title", "Apply verified daily SEO edits",
-             "--body", f"Validated in {os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{record['run']}.",
-             capture=True).stdout.strip()
-    merge = run("gh", "pr", "merge", pr, "--auto", "--squash", check=False)
-    return f"{'awaiting merge' if merge.returncode == 0 else 'blocked: auto-merge rejected'}: {pr}"
-
-
-def publish(record):
-    resumed = os.environ.get("SEO_MERGED_HEAD", "")
-    needs_deploy = bool(record["edits"])
-    if record.get("rejected_plan"):
-        return "blocked: candidate rejected"
-    if not PATCH.exists():
-        return "no qualifying changes" if record["codex"] == "success" else record["codex"]
-    if needs_deploy and not os.getenv("CLOUDFLARE_API_TOKEN"):
-        return "blocked: CLOUDFLARE_API_TOKEN missing"
-    if needs_deploy:
-        os.environ["SEO_PREVIOUS_VERSION"] = current_worker()
-        if not (DIST / "sitemap.xml").exists():
-            raise ValueError("Validated Worker assets are missing")
-
-    main = sync_main()
-    if resumed:
-        # A squash merge has a different SHA but the same source tree.
-        run("git", "fetch", "origin", resumed)
-        if git("rev-parse", f"{resumed}^") != record["base_commit"] or git("diff", "--name-only", resumed, main):
-            return "blocked: merged content differs from validated source"
-        if git("rev-parse", "HEAD") != main:
-            return "blocked: main advanced before deployment"
-        # A merged PR needs the same validated patch on its original base.
-        run("git", "apply", "--reverse", "--check", str(PATCH))
-        commit = main
-    else:
-        if main != record["base_commit"] or git("rev-parse", "HEAD") != main:
-            return "blocked: main advanced after the audit"
-        run("git", "apply", "--index", str(PATCH))
-        check_patch()
-        run("git", "commit", "-m", "Apply verified daily SEO updates")
-        commit = git("rev-parse", "HEAD")
-        push = run("git", "push", "origin", "HEAD:main", check=False, capture=True)
-        if push.returncode:
-            if re.search(r"GH006|GH013|protected branch|repository rule", push.stderr, re.I):
-                return protected_pull_request(record)
-            print(push.stderr)
-            return "blocked: GitHub rejected source push"
-    os.environ["SEO_RELEASE_COMMIT"] = commit
-    if not needs_deploy:
-        return "keyword map/state updated"
-
-    # Same Worker and deployment command used by the repo. The allowlist
-    # excludes D1 migrations and Worker code, so only validated site assets change.
-    deploy = run("pnpm", "exec", "wrangler", "deploy", check=False)
-    deployed_version = current_worker()
-    if deployed_version == os.environ["SEO_PREVIOUS_VERSION"]:
-        reason = "deploy failed" if deploy.returncode else "deploy failed to activate a new version"
-        return f"{reason}; source {'reverted' if revert_source(commit) else 'rollback blocked'}"
-    os.environ["SEO_WORKER_VERSION"] = deployed_version
-    for delay in (5, 20):
-        time.sleep(delay)
-        if verify("verify") and run("node", "scripts/verify-public.mjs", check=False).returncode == 0:
-            return "verified"
-    if current_worker() != deployed_version:
-        return "verification failed; a newer Worker deployment prevents automatic rollback"
-    rollback = run("pnpm", "exec", "wrangler", "rollback", os.environ["SEO_PREVIOUS_VERSION"],
-                   "--yes", "--message", "Restore previous Worker after SEO release verification failed", check=False)
-    if rollback.returncode:
-        return "verification failed; Worker rollback failed"
-    source_reverted = revert_source(commit)
-    time.sleep(5)
-    restored = verify("verify-rollback")
-    return f"rolled back Worker (verified={restored}); source reverted={source_reverted}"
-
-
-def archive():
-    base = run("git", "rev-parse", "--verify", HISTORY_REF, check=False, capture=True)
-    with tempfile.TemporaryDirectory() as directory:
-        tree = Path(directory) / "history"
-        run("git", "worktree", "add", "--detach", str(tree), base.stdout.strip() if base.returncode == 0 else "HEAD")
+def verify(approved, before):
+    site = audit()
+    if not site["pages"] or not set(before["pages"]).issubset(site["pages"]):
+        return "incomplete"
+    if any(issue not in before["issues"] for issue in site["issues"]):
+        return "regression"
+    for item in approved:
+        status, _, html = request(item["url"])
+        if status == 0:
+            return "incomplete"
         try:
-            for relative in ("measurements.json", *[str(path.relative_to(HISTORY)) for path in (HISTORY / "runs").glob("*.json")]):
-                target = tree / "seo" / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(HISTORY / relative, target)
-            run("git", "add", "--", "seo/measurements.json", "seo/runs", cwd=tree)
-            if run("git", "diff", "--cached", "--quiet", cwd=tree, check=False).returncode:
-                run("git", "commit", "-m", "Record daily SEO run", cwd=tree)
-                run("git", "push", "origin", "HEAD:refs/heads/seo-history", cwd=tree)
-        finally:
-            run("git", "worktree", "remove", str(tree))
+            if status != 200 or item["url"] not in site["pages"] or validate_page(item, html, None) != item["metadata"]:
+                return "regression"
+        except ValueError:
+            return "regression"
+    for script in ("scripts/verify-public.mjs","artifacts/tokencalc/scripts/verify-rendered-seo.mjs"):
+        code = subprocess.run(["node",script],cwd=ROOT).returncode
+        if code:
+            return "regression" if code == 1 else "incomplete"
+    return "live"
+
+
+def check_main():
+    cmd("git","fetch","origin","main")
+    head = cmd("git","rev-parse","HEAD")
+    if (cmd("git","branch","--show-current") != "main" or cmd("git","rev-parse","origin/main") != head
+            or cmd("git","status","--porcelain")):
+        raise ValueError("A clean, current main checkout is required")
+    return head
+
+
+def main():
+    rev, state = ledger.load()
+    approved = []
+    changed = False
+    for item in state.get("reviews", []):
+        if item["status"] not in ("pending","merged","blocked"):
+            continue
+        pr = pull(item["pr"])
+        status = decision(item, pr)
+        print(item["pr"],status)
+        changed |= status != item["status"]
+        item.update(status=status)
+        if status == "declined":
+            item["until"] = str(date.fromisoformat(today()) + timedelta(days=60))
+        if status == "merged":
+            item["merge"] = pr["merge_commit_sha"]
+            approved.append(item)
+    if changed:
+        rev = ledger.save(rev, state)
+    if not approved:
+        print("No approved release.")
+        return
+    head = check_main()
+    if head not in {i["merge"] for i in approved}:
+        raise ValueError("Main moved beyond the reviewed changes. Inspect before releasing.")
+    for item in approved:
+        cmd("git","merge-base","--is-ancestor",item["merge"],head)
+        cmd("git","fetch","origin",f"refs/pull/{item['pr']}/head")
+        paths = cmd("git","diff","--name-only",item["sha"]+"^",item["sha"]).splitlines()
+        if not scope(paths, item) or cmd("git","diff","--name-only",item["sha"],head,"--",*paths):
+            raise ValueError("Merged files differ from the review")
+        checks = json.loads(cmd("gh","pr","checks",str(item["pr"]),"--repo",REPO,"--json","bucket,name"))
+        if not checks or any(c["bucket"] not in ("pass","skipping") for c in checks) or not any(
+                c["name"] == "check" and c["bucket"] == "pass" for c in checks):
+            raise ValueError("Awaiting green review checks")
+    before = audit()
+    if not before["pages"] or before["issues"]:
+        raise ValueError("Unhealthy baseline. Investigate before deploying.")
+    write(WORK/"site.json",before)
+    run(which("pnpm") or "pnpm","build")
+    run("node","artifacts/tokencalc/scripts/verify-rendered-seo.mjs","--dist")
+    for item in approved:
+        if built(item) != item["metadata"] or decision(item,pull(item["pr"])) != "merged":
+            raise ValueError("Reviewed build or approval changed")
+    current = worker()
+    if check_main() != head:
+        raise ValueError("Source changed during the build")
+    for item in approved:
+        item.update(status="deploying", previous=current)
+    rev = ledger.save(rev,state)  # Only one runner can take this release.
+    run("node",str(ledger.WRANGLER),"deploy")
+    deployed = worker()
+    if deployed == current:
+        raise RuntimeError("No new deployment observed")
+    result = verify(approved,before)
+    if result != "live":
+        time.sleep(20)
+        second = verify(approved,before)
+        if second == result == "regression" and worker() == deployed:
+            run("node",str(ledger.WRANGLER),"rollback",current,"--yes")
+            result = "rolled-back"
+        else:
+            result = "live" if second == "live" else "needs-verification"
+    for item in approved:
+        item.update(status=result, worker=deployed)
+        if result == "live":
+            item.update(published=str(datetime.now(ZoneInfo("America/Los_Angeles")).date()))
+    ledger.save(rev,state)
+    print(result, deployed)
+    if result != "live":
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
-    run("git", "config", "user.name", "github-actions[bot]")
-    run("git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
-    record = read(RECORD)
-    try:
-        status = publish(record)
-    except (subprocess.SubprocessError, ValueError, OSError, KeyError) as error:
-        print(f"Release failed: {type(error).__name__}: {error}")
-        status = "release failed; inspect run logs"
-    os.environ["SEO_DEPLOYMENT_STATUS"] = status
-    log()
-    archive()
-    if status.startswith(("release failed", "deploy failed", "verification failed", "rolled back")):
-        raise SystemExit(1)
+    main()

@@ -1,0 +1,156 @@
+from datetime import date
+import sqlite3
+import unittest
+
+from discover import browser, intent_overlap, plan
+from ledger import reserve
+from publish import decision
+from release import REPO, scope, validate_page
+from seo_site import ORIGIN, ROOT
+
+DAY = date(2026, 12, 12)
+URL = ORIGIN + "/blog/future-post"
+WINDOW = ["2026-11-13","2026-12-10"]
+RESULTS = [f"https://docs{i}.example.org/guide" for i in range(4)]
+
+
+class Budget(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript((ROOT/"migrations/0005_seo_autopilot.sql").read_text())
+        self.day = date(2027,1,4)
+
+    def get(self, day, term, kind="serp"):
+        return reserve(kind,[term],day=day,execute=lambda q:self.db.execute(q).fetchall())
+
+    def test_hold_exact_limit_duplicate_rollover(self):
+        with self.assertRaises(RuntimeError):
+            self.get(DAY,"budget")
+        self.db.execute("INSERT INTO seo_spend VALUES('2027-01-01','earlier','hold',998)")
+        self.get(self.day,"cost")
+        with self.assertRaises(RuntimeError):
+            self.get(self.day,"price")
+        self.get(date(2027,2,1),"price")
+        with self.assertRaises(RuntimeError):
+            self.get(date(2027,2,1)," Price ")
+
+    def test_daily_caps(self):
+        for i in range(10):
+            self.get(self.day,f"cost {i}")
+        with self.assertRaises(RuntimeError):
+            self.get(self.day,"extra")
+        self.get(self.day,"cost","overview")
+        with self.assertRaises(RuntimeError):
+            self.get(self.day,"another","overview")
+        with self.assertRaises(ValueError):
+            self.get(DAY,"bad day","overview")
+        with self.assertRaises(ValueError):
+            self.get(self.day,"site:example.org")
+
+    def test_no_reservation_without_store(self):
+        with self.assertRaises(RuntimeError):
+            reserve("serp",["cloud cost"], day=self.day, execute=lambda _:[])
+
+
+class Queue(unittest.TestCase):
+    def setUp(self):
+        self.state = {}
+        self.site = {"pages":{URL:{}}}
+        self.stats = dict(impressions=100, clicks=0, ctr=0, position=12)
+        self.gsc = dict(window=WINDOW, queries=[dict(url=URL,query="LLM cost per person",**self.stats)],
+                        pages={URL:self.stats},devices=[])
+        self.source = dict(query="vllm benchmark",volume=170,difficulty=8,results=RESULTS,
+                           related=["How much does vLLM cost?", "unrelated weather"])
+    def report(self, data=(), mapped=()):
+        return plan(DAY,self.state,self.site,self.gsc,data,mapped)
+
+    def test_distinct_page_and_discovery(self):
+        out = self.report([self.source])
+        self.assertEqual(out["new"][0]["url"], ORIGIN+"/blog/vllm-benchmark")
+        self.assertIn("how much does vllm cost",self.state["terms"])
+        self.assertNotIn("unrelated weather",self.state["terms"])
+        self.assertEqual(self.report()["new"],out["new"])
+        self.state["reviews"] = [dict(status="pending",query="vLLM BENCHMARK",url=out["new"][0]["url"])]
+        self.assertFalse(self.report()["new"])
+
+    def test_overlap_and_stale_evidence(self):
+        mapped = [dict(query="AI inference costs",target_url=URL)]
+        other = dict(self.source,query="AI inference costs")
+        self.assertTrue(intent_overlap(RESULTS,[r+"/?ref=x" for r in RESULTS]))
+        self.assertFalse(self.report([self.source,other],mapped)["new"])
+        self.state["terms"]["vllm benchmark"]["searched"] = "2026-08-01"
+        self.assertFalse(self.report([],mapped)["new"])
+        self.assertFalse(self.report([dict(self.source, query="llm cost per person")],mapped)["new"])
+
+    def test_unpaid_repeated_search_evidence(self):
+        self.report([dict(query="inference cost",related=["vllm benchmark"])])
+        self.state["terms"]["vllm benchmark"]["sightings"]=["2026-12-05"]
+        report = self.report([dict(query="inference cost",related=["vllm benchmark"]),
+                              dict(query="vllm benchmark",results=RESULTS)])
+        self.assertIsNone(report["new"][0]["volume"])
+
+    def test_dynamic_post_and_pending_window(self):
+        self.assertEqual(self.report()["improvements"][0]["kind"], "refresh")
+        self.state["reviews"] = [dict(status="live",pr=9,kind="refresh",query="LLM cost per person",
+                                      url=URL,published="2026-11-13")]
+        self.assertFalse(self.report()["improvements"])
+        self.state["reviews"][0]["published"]="2026-11-12"
+        out = self.report()
+        self.assertEqual(out["rechecks"][0]["after"]["impressions"],100)
+        self.gsc["window"] = ["2026-10-01","2026-10-28"]
+        self.assertFalse(self.report()["improvements"])
+
+    def test_real_peers_required_and_combined(self):
+        self.gsc["devices"]=[dict(keys=[URL,"MOBILE"],**self.stats)]
+        self.gsc["devices"].extend(dict(keys=[ORIGIN+f"/tool{i}","MOBILE"],**dict(self.stats,clicks=4,ctr=.04))
+                                   for i in range(5))
+        out = self.report()["improvements"]
+        self.assertEqual(len(out),1)
+        self.assertEqual(out[0]["combined_title"]["peer_count"],5)
+        self.gsc["devices"][-1]["keys"][1]="DESKTOP"
+        self.assertNotIn("combined_title",self.report()["improvements"][0])
+
+    def test_chrome_no_join_and_coverage(self):
+        self.gsc = browser(dict(date_window={"from":WINDOW[0],"through":WINDOW[1],"complete_dates_in_report":28},
+            unfiltered_queries=["LLM hosting cost"],title_screen={"device_data":[dict(path="/blog/future-post",
+            clicks=0,impressions=292,position=28)]}))
+        out=self.report([], [dict(query="API cost",target_url=URL)])
+        self.assertEqual([i["kind"] for i in out["improvements"]],["coverage"])
+        self.assertEqual(self.gsc["queries"],[])
+
+    def test_no_unverified_page_or_price_alias(self):
+        self.site["pages"][ORIGIN+"/llm-pricing"]={}
+        self.assertEqual(self.report([dict(self.source,query="llm pricing comparison"),
+                                     dict(self.source,query="ai token calculator"),
+                                     dict(self.source,volume=None)])["new"],[])
+
+
+class Approval(unittest.TestCase):
+    def setUp(self):
+        self.item = {"pr":32,"branch":"seo/editor-test","sha":"abc","kind":"coverage"}
+        self.pr = dict(number=32, head=dict(sha="abc",ref="seo/editor-test",repo=dict(full_name=REPO)),
+                       base=dict(ref="main",repo=dict(full_name=REPO)),merged=True,draft=False,state="closed",
+                       merged_by=dict(login="biserd"),merge_commit_sha="def")
+    def test_only_owner_manually_merged_matching_revision(self):
+        self.assertEqual(decision(self.item,self.pr),"merged")
+        for patch in (dict(auto_merge=True),dict(draft=True),dict(merged_by=dict(login="bot")),
+                      dict(head=dict(self.pr["head"],sha="new")),dict(number=1)):
+            self.assertEqual(decision(self.item,dict(self.pr,**patch)),"blocked")
+        self.assertEqual(decision(self.item,dict(self.pr,merged=False,state="open")),"pending")
+        self.assertEqual(decision(self.item,dict(self.pr,merged=False)),"declined")
+
+    def test_no_infrastructure_change(self):
+        self.assertFalse(scope(["wrangler.jsonc"], self.item))
+        self.assertTrue(scope(["artifacts/tokencalc/src/pages/Blog.tsx"],self.item))
+
+    def test_coverage_cannot_rewrite_title(self):
+        html = f'<title>Changed</title><link rel="canonical" href="{URL}"><meta name="description" content="d"><main><h1>Stay</h1>Worked example</main>'
+        item = dict(self.item,url=URL,expected="Worked example")
+        self.assertEqual(validate_page(item,html,None)["title"],["Changed"])
+        with self.assertRaises(ValueError):
+            validate_page(item,html,dict(title=["Before"],h1=["Stay"],main_sha256="before"))
+
+
+if __name__ == "__main__":
+    unittest.main()

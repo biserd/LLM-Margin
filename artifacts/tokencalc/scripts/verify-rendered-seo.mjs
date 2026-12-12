@@ -7,13 +7,16 @@ import serve from "serve-handler";
 
 const quote = "/ai-service-pricing-calculator";
 const guide = "/blog/how-to-price-ai-support-chatbot";
-const routes = ["/", "/benchmarks", quote, "/pricing", "/blog", guide, "/compare"];
+import { GUIDE_ROUTES } from "./seo-routes.mjs";
+const routes = [...GUIDE_ROUTES, "/", "/benchmarks", quote, "/pricing", "/blog", guide, "/compare"];
 const navigation = [
   { path: "/pricing", link: 'nav a[href="/pricing"]' },
   { path: "/blog", link: 'footer a[href="/blog"]' },
   { path: guide, link: `main a[href="${guide}"]` },
 ];
-const built = process.argv.includes("--dist");
+const review = process.argv.includes("--review");
+const built = review || process.argv.includes("--dist");
+if (review && !routes.includes(process.argv.at(-1))) routes.push(process.argv.at(-1));
 const root = new URL("../../../", import.meta.url);
 const config = JSON.parse(await readFile(new URL("wrangler.jsonc", root), "utf8"));
 const production = new URL(config.vars.APP_BASE_URL).origin;
@@ -130,7 +133,7 @@ let server;
 try {
   let origin = production;
   if (built) {
-    const dist = fileURLToPath(new URL("../dist/public/", import.meta.url));
+    const dist = fileURLToPath(new URL(review ? "../dist/review/" : "../dist/public/", import.meta.url));
     server = createServer((req, res) => serve(req, res, {
       public: dist,
       directoryListing: false,
@@ -157,7 +160,7 @@ try {
 }
 
 report.status = report.issues.length ? "failed" : report.errors.length ? "unchecked" : "passed";
-const destination = new URL(`.seo-work/rendered${built ? "-built" : ""}.json`, root);
+const destination = new URL(`.seo-work/rendered${review ? "-review" : built ? "-built" : ""}.json`, root);
 await mkdir(new URL("./", destination), { recursive: true });
 await writeFile(destination, `${JSON.stringify(report, null, 2)}\n`);
 console.log(`Rendered SEO: ${report.status}; ${report.checked} views checked, ${report.issues.length} findings, ${report.errors.length} incomplete checks.`);
