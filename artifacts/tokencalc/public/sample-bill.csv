@@ -1,0 +1,9 @@
+date,model,cost_usd,status,request_id,input_tokens,output_tokens
+2026-11-01,Atlas Large,470,success,sample-a,22000000,9000000
+2026-11-01,Atlas Mini,210,success,sample-b,48000000,25000000
+2026-11-02,Atlas Large,200,success,sample-c,25000000,3500000
+2026-11-03,Atlas Large,80,timeout,sample-d,12000000,90000
+2026-11-03,Atlas Mini,160,success,sample-e,23000000,16500000
+2026-11-04,Vector Embed,140,success,sample-f,60000000,0
+2026-11-04,Vector Embed,20,success,sample-f,9000000,0
+2026-11-04,Credit,-40,,,,

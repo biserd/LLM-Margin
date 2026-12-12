@@ -15,6 +15,20 @@ async function webhook(type,object) {
   return fetch(base+"/api/stripe/webhook",{method:"POST",headers:{"Content-Type":"application/json","Stripe-Signature":`t=${timestamp},v1=${signature}`},body});
 }
 test("Cloudflare Worker quote and agent integration",async t=>{
+  await t.test("bill requests store only opt-in selections and keep bill data private",async()=>{
+    const submit=(body,Origin=base)=>call("/api/bill-review",{method:"POST",headers:{Origin},body});
+    const valid={email:"test@example.invalid",spend:"1k-5k",source:"file",goal:"charges",consent:true};
+    assert.equal((await submit(valid,"https://example.invalid")).status,403);
+    assert.equal((await submit({...valid,consent:false})).status,400);
+    assert.equal((await submit({...valid,report:{cost:50}})).status,400);
+    assert.equal((await submit({...valid,email:"bad"})).status,400);
+    for (const email of ["test@example.invalid","TEST@example.invalid"]) {
+      const response=await submit({...valid,email});
+      assert.equal(response.status,202);
+      assert.deepEqual(await response.json(),{accepted:true});
+    }
+    assert.equal((await call("/api/bill-review")).status,404);
+  });
   await t.test("pilot requests require consent and the correct origin and are idempotent",async()=>{
     const submit=(body,Origin=base)=>call("/api/inference-pilot",{method:"POST",headers:{Origin},body});
     const valid={email:"test@example.invalid",spend:"1k-5k",source:"compare",offer:"weekly-99-v1",consent:true};
@@ -78,7 +92,7 @@ test("Cloudflare Worker quote and agent integration",async t=>{
     for(const path of ["/openapi.json","/.well-known/api-catalog","/.well-known/agent-card.json","/.well-known/mcp/server-card.json","/.well-known/oauth-authorization-server","/.well-known/oauth-protected-resource"]) {const r=await call(path);assert.equal(r.status,200,path);await r.json();}
     const index=await (await call("/.well-known/agent-skills/index.json")).json();const skill=await (await call(new URL(index.skills[0].url).pathname)).text();assert.equal(index.skills[0].digest,"sha256:"+createHash("sha256").update(skill).digest("hex"));
     assert.equal((await call("/.well-known/absent.json")).status,404);
-    const md=await call("/",{headers:{Accept:"text/markdown"}});assert.equal(md.status,200);assert.match(md.headers.get("Content-Type"),/text\/markdown/);assert.match(md.headers.get("Vary"),/Accept/);assert.match(await md.text(),/Should you self-host your LLM/);
+    const md=await call("/",{headers:{Accept:"text/markdown"}});assert.equal(md.status,200);assert.match(md.headers.get("Content-Type"),/text\/markdown/);assert.match(md.headers.get("Vary"),/Accept/);assert.match(await md.text(),/Where does your AI budget go/);
     assert.equal((await call("/missing/index.md")).status,404);
     const html=await call("/",{headers:{Accept:"text/markdown;q=0,text/html;q=1"}});assert.match(html.headers.get("Content-Type"),/text\/html/);
   });

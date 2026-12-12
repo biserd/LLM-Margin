@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { BillAudit } from "@/components/BillAudit";
 import { example, type Scenario } from "@/lib/inference";
 import { mountCalculator } from "@/lib/inference-ui";
 
@@ -17,17 +18,18 @@ export default function InferenceHome() {
   // Client-side navigation uses React. Direct visits use the small static home entry.
   useEffect(() => mountCalculator(), []);
   return <>
-    <title>LLM Cost Calculator | Self-Hosting vs API | LLM Margin</title>
-    <meta name="description" content="Compare API token costs with self-hosted GPU inference. Import vLLM or Ollama results, check capacity and find your break-even volume. Free, no signup." />
+    <title>Free AI Bill Audit &amp; LLM Cost Calculator | LLM Margin</title>
+    <meta name="description" content="Audit AI spending locally from CSV or JSON. Find costly models, failures and repeated IDs. Compare API costs with self-hosted GPUs. Free, no signup." />
     <link rel="canonical" href="https://llmmargin.com/" />
-    <meta property="og:title" content="Should you self-host your LLM?" />
-    <meta property="og:description" content="Use your token bill and benchmark to compare an API with your own GPUs, including overflow costs." />
+    <meta property="og:title" content="Where does your AI budget go?" />
+    <meta property="og:description" content="Run a free, private AI bill audit and compare the cost of API usage with self-hosting." />
     <meta property="og:url" content="https://llmmargin.com/" />
     <div className="bg-gradient-to-b from-blue-50 via-white to-slate-50 text-slate-950">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-9 md:pt-14 pb-14">
-        <header className="max-w-4xl">
+        <BillAudit />
+        <header className="max-w-4xl scroll-mt-20" id="self-host">
           <p className="text-xs tracking-[.16em] uppercase font-bold text-blue-700">LLM cost calculator · Free &amp; open source</p>
-          <h1 className="mt-3 text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-balance">Should you <span className="whitespace-nowrap">self-host</span> your LLM?</h1>
+          <h2 className="mt-3 text-3xl sm:text-4xl font-bold tracking-tight text-balance">Should you <span className="whitespace-nowrap">self-host</span> your LLM?</h2>
           <p className="mt-4 text-lg text-slate-700 max-w-3xl">Compare your API bill with running an open model on your own GPUs. See when the switch pays off and how much traffic your hardware can handle.</p>
         </header>
 

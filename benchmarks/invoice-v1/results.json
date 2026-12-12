@@ -1,0 +1,1012 @@
+{
+  "startedUtc": "2026-12-12T15:28:48.735350+00:00",
+  "version": "version: 1.1.1-dev (build 13171, commit 88405c1af)",
+  "cpu": "Intel Core i5-1135G7",
+  "platform": "Windows 10",
+  "python": "3.12.1",
+  "runnerSha256": "984a5852deb718386a8b8bac39aa3e5a1dbb489ed6cfc9d5203cfbe9cdc2f503",
+  "flags": [
+    "--host",
+    "127.0.0.1",
+    "--threads",
+    "4",
+    "--threads-batch",
+    "4",
+    "--parallel",
+    "1",
+    "--ctx-size",
+    "1024",
+    "--n-gpu-layers",
+    "0",
+    "--no-cache-prompt",
+    "--cache-ram",
+    "0",
+    "--no-webui"
+  ],
+  "options": {
+    "temperature": 0,
+    "seed": 42,
+    "max_tokens": 16,
+    "cache_prompt": false,
+    "grammar": "root ::= [0-9]+ \".\" [0-9] [0-9]"
+  },
+  "prompt": "Read this invoice. Extract the final unpaid balance in USD, after payments. Return the printed amount due with exactly two decimal places. Example: Total 30.00, Paid 10.00, Due 20.00 -> 20.00\nInvoice:\n",
+  "models": [
+    {
+      "id": "qwen",
+      "name": "Qwen2.5 0.5B Instruct",
+      "repo": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+      "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+      "file": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+      "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+    },
+    {
+      "id": "smol",
+      "name": "SmolLM2 360M Instruct",
+      "repo": "bartowski/SmolLM2-360M-Instruct-GGUF",
+      "revision": "7be6f65f1db715fe5dc5a4634c0d459b4eed42ec",
+      "file": "SmolLM2-360M-Instruct-Q4_K_M.gguf",
+      "sha256": "2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2"
+    }
+  ],
+  "cases": [
+    {
+      "id": "standard-1",
+      "group": "standard",
+      "invoice": "Ref 100\nSubtotal 12.99 | Tax 0.91 | Invoice total 13.90\nAmount due USD 13.90",
+      "expected": "13.90"
+    },
+    {
+      "id": "payment-1",
+      "group": "payment",
+      "invoice": "Ref 200\nSubtotal 12.99 | Tax 0.91 | Invoice total 13.90\nPayment received 5.17\nUnpaid balance USD 8.73",
+      "expected": "8.73"
+    },
+    {
+      "id": "reordered-1",
+      "group": "reordered",
+      "invoice": "Ref 300 | Pay now USD 8.73\nPayment received 5.17\nSubtotal 12.99 | Tax 0.91 | Invoice total 13.90\nOrder ID 8740",
+      "expected": "8.73"
+    },
+    {
+      "id": "standard-2",
+      "group": "standard",
+      "invoice": "Ref 101\nSubtotal 84.58 | Tax 5.92 | Invoice total 90.50\nAmount due USD 90.50",
+      "expected": "90.50"
+    },
+    {
+      "id": "payment-2",
+      "group": "payment",
+      "invoice": "Ref 201\nSubtotal 84.58 | Tax 5.92 | Invoice total 90.50\nPayment received 90.50\nUnpaid balance USD 0.00",
+      "expected": "0.00"
+    },
+    {
+      "id": "reordered-2",
+      "group": "reordered",
+      "invoice": "Ref 301 | Pay now USD 0.00\nPayment received 90.50\nSubtotal 84.58 | Tax 5.92 | Invoice total 90.50\nOrder ID 8741",
+      "expected": "0.00"
+    },
+    {
+      "id": "standard-3",
+      "group": "standard",
+      "invoice": "Ref 102\nSubtotal 169.87 | Tax 11.89 | Invoice total 181.76\nAmount due USD 181.76",
+      "expected": "181.76"
+    },
+    {
+      "id": "payment-3",
+      "group": "payment",
+      "invoice": "Ref 202\nSubtotal 169.87 | Tax 11.89 | Invoice total 181.76\nPayment received 6.95\nUnpaid balance USD 174.81",
+      "expected": "174.81"
+    },
+    {
+      "id": "reordered-3",
+      "group": "reordered",
+      "invoice": "Ref 302 | Pay now USD 174.81\nPayment received 6.95\nSubtotal 169.87 | Tax 11.89 | Invoice total 181.76\nOrder ID 8742",
+      "expected": "174.81"
+    },
+    {
+      "id": "standard-4",
+      "group": "standard",
+      "invoice": "Ref 103\nSubtotal 274.65 | Tax 19.23 | Invoice total 293.88\nAmount due USD 293.88",
+      "expected": "293.88"
+    },
+    {
+      "id": "payment-4",
+      "group": "payment",
+      "invoice": "Ref 203\nSubtotal 274.65 | Tax 19.23 | Invoice total 293.88\nPayment received 7.84\nUnpaid balance USD 286.04",
+      "expected": "286.04"
+    },
+    {
+      "id": "reordered-4",
+      "group": "reordered",
+      "invoice": "Ref 303 | Pay now USD 286.04\nPayment received 7.84\nSubtotal 274.65 | Tax 19.23 | Invoice total 293.88\nOrder ID 8743",
+      "expected": "286.04"
+    },
+    {
+      "id": "standard-5",
+      "group": "standard",
+      "invoice": "Ref 104\nSubtotal 510.44 | Tax 35.73 | Invoice total 546.17\nAmount due USD 546.17",
+      "expected": "546.17"
+    },
+    {
+      "id": "payment-5",
+      "group": "payment",
+      "invoice": "Ref 204\nSubtotal 510.44 | Tax 35.73 | Invoice total 546.17\nPayment received 8.73\nUnpaid balance USD 537.44",
+      "expected": "537.44"
+    },
+    {
+      "id": "reordered-5",
+      "group": "reordered",
+      "invoice": "Ref 304 | Pay now USD 537.44\nPayment received 8.73\nSubtotal 510.44 | Tax 35.73 | Invoice total 546.17\nOrder ID 8744",
+      "expected": "537.44"
+    },
+    {
+      "id": "standard-6",
+      "group": "standard",
+      "invoice": "Ref 105\nSubtotal 379.67 | Tax 26.58 | Invoice total 406.25\nAmount due USD 406.25",
+      "expected": "406.25"
+    },
+    {
+      "id": "payment-6",
+      "group": "payment",
+      "invoice": "Ref 205\nSubtotal 379.67 | Tax 26.58 | Invoice total 406.25\nPayment received 9.62\nUnpaid balance USD 396.63",
+      "expected": "396.63"
+    },
+    {
+      "id": "reordered-6",
+      "group": "reordered",
+      "invoice": "Ref 305 | Pay now USD 396.63\nPayment received 9.62\nSubtotal 379.67 | Tax 26.58 | Invoice total 406.25\nOrder ID 8745",
+      "expected": "396.63"
+    },
+    {
+      "id": "standard-7",
+      "group": "standard",
+      "invoice": "Ref 106\nSubtotal 94.59 | Tax 6.62 | Invoice total 101.21\nAmount due USD 101.21",
+      "expected": "101.21"
+    },
+    {
+      "id": "payment-7",
+      "group": "payment",
+      "invoice": "Ref 206\nSubtotal 94.59 | Tax 6.62 | Invoice total 101.21\nPayment received 101.21\nUnpaid balance USD 0.00",
+      "expected": "0.00"
+    },
+    {
+      "id": "reordered-7",
+      "group": "reordered",
+      "invoice": "Ref 306 | Pay now USD 0.00\nPayment received 101.21\nSubtotal 94.59 | Tax 6.62 | Invoice total 101.21\nOrder ID 8746",
+      "expected": "0.00"
+    },
+    {
+      "id": "standard-8",
+      "group": "standard",
+      "invoice": "Ref 107\nSubtotal 747.93 | Tax 52.36 | Invoice total 800.29\nAmount due USD 800.29",
+      "expected": "800.29"
+    },
+    {
+      "id": "payment-8",
+      "group": "payment",
+      "invoice": "Ref 207\nSubtotal 747.93 | Tax 52.36 | Invoice total 800.29\nPayment received 11.40\nUnpaid balance USD 788.89",
+      "expected": "788.89"
+    },
+    {
+      "id": "reordered-8",
+      "group": "reordered",
+      "invoice": "Ref 307 | Pay now USD 788.89\nPayment received 11.40\nSubtotal 747.93 | Tax 52.36 | Invoice total 800.29\nOrder ID 8747",
+      "expected": "788.89"
+    }
+  ],
+  "runs": [
+    {
+      "model": "qwen",
+      "pass": 1,
+      "samples": [
+        {
+          "id": "standard-2",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 1666.424,
+          "promptTokens": 130,
+          "outputTokens": 6
+        },
+        {
+          "id": "reordered-8",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 2328.885,
+          "promptTokens": 151,
+          "outputTokens": 6
+        },
+        {
+          "id": "payment-1",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 1514.506,
+          "promptTokens": 138,
+          "outputTokens": 6
+        },
+        {
+          "id": "reordered-1",
+          "answer": "12.99",
+          "correct": false,
+          "ms": 1689.457,
+          "promptTokens": 145,
+          "outputTokens": 6
+        },
+        {
+          "id": "reordered-2",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 1937.279,
+          "promptTokens": 146,
+          "outputTokens": 6
+        },
+        {
+          "id": "standard-3",
+          "answer": "181.76",
+          "correct": true,
+          "ms": 4992.674,
+          "promptTokens": 134,
+          "outputTokens": 7
+        },
+        {
+          "id": "reordered-6",
+          "answer": "406.25",
+          "correct": false,
+          "ms": 6012.079,
+          "promptTokens": 150,
+          "outputTokens": 7
+        },
+        {
+          "id": "payment-8",
+          "answer": "788.89",
+          "correct": true,
+          "ms": 3730.444,
+          "promptTokens": 144,
+          "outputTokens": 7
+        },
+        {
+          "id": "payment-5",
+          "answer": "537.44",
+          "correct": true,
+          "ms": 2297.816,
+          "promptTokens": 143,
+          "outputTokens": 7
+        },
+        {
+          "id": "standard-4",
+          "answer": "293.88",
+          "correct": true,
+          "ms": 1858.309,
+          "promptTokens": 134,
+          "outputTokens": 7
+        },
+        {
+          "id": "reordered-7",
+          "answer": "101.21",
+          "correct": false,
+          "ms": 4055.874,
+          "promptTokens": 148,
+          "outputTokens": 7
+        },
+        {
+          "id": "reordered-5",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 2201.78,
+          "promptTokens": 150,
+          "outputTokens": 6
+        },
+        {
+          "id": "standard-8",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 1829.393,
+          "promptTokens": 134,
+          "outputTokens": 6
+        },
+        {
+          "id": "reordered-3",
+          "answer": "169.87",
+          "correct": false,
+          "ms": 9340.726,
+          "promptTokens": 150,
+          "outputTokens": 7
+        },
+        {
+          "id": "standard-7",
+          "answer": "101.21",
+          "correct": true,
+          "ms": 2401.201,
+          "promptTokens": 132,
+          "outputTokens": 7
+        },
+        {
+          "id": "payment-4",
+          "answer": "286.04",
+          "correct": true,
+          "ms": 2232.036,
+          "promptTokens": 143,
+          "outputTokens": 7
+        },
+        {
+          "id": "payment-7",
+          "answer": "0.00",
+          "correct": true,
+          "ms": 2989.282,
+          "promptTokens": 141,
+          "outputTokens": 5
+        },
+        {
+          "id": "standard-1",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 3957.148,
+          "promptTokens": 130,
+          "outputTokens": 6
+        },
+        {
+          "id": "standard-6",
+          "answer": "406.25",
+          "correct": true,
+          "ms": 11735.256,
+          "promptTokens": 134,
+          "outputTokens": 7
+        },
+        {
+          "id": "payment-2",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 5203.882,
+          "promptTokens": 139,
+          "outputTokens": 6
+        },
+        {
+          "id": "reordered-4",
+          "answer": "293.88",
+          "correct": false,
+          "ms": 4285.279,
+          "promptTokens": 150,
+          "outputTokens": 7
+        },
+        {
+          "id": "payment-6",
+          "answer": "396.63",
+          "correct": true,
+          "ms": 5016.821,
+          "promptTokens": 143,
+          "outputTokens": 7
+        },
+        {
+          "id": "standard-5",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 3326.423,
+          "promptTokens": 134,
+          "outputTokens": 6
+        },
+        {
+          "id": "payment-3",
+          "answer": "174.81",
+          "correct": true,
+          "ms": 2535.045,
+          "promptTokens": 143,
+          "outputTokens": 7
+        }
+      ]
+    },
+    {
+      "model": "smol",
+      "pass": 1,
+      "samples": [
+        {
+          "id": "standard-2",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 2121.373,
+          "promptTokens": 135,
+          "outputTokens": 5
+        },
+        {
+          "id": "reordered-8",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 1939.843,
+          "promptTokens": 157,
+          "outputTokens": 5
+        },
+        {
+          "id": "payment-1",
+          "answer": "13.90",
+          "correct": false,
+          "ms": 2098.639,
+          "promptTokens": 144,
+          "outputTokens": 6
+        },
+        {
+          "id": "reordered-1",
+          "answer": "13.90",
+          "correct": false,
+          "ms": 2630.974,
+          "promptTokens": 151,
+          "outputTokens": 6
+        },
+        {
+          "id": "reordered-2",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 1267.2,
+          "promptTokens": 152,
+          "outputTokens": 5
+        },
+        {
+          "id": "standard-3",
+          "answer": "181.76",
+          "correct": true,
+          "ms": 1402.269,
+          "promptTokens": 139,
+          "outputTokens": 7
+        },
+        {
+          "id": "reordered-6",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 1953.092,
+          "promptTokens": 156,
+          "outputTokens": 5
+        },
+        {
+          "id": "payment-8",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 1605.422,
+          "promptTokens": 150,
+          "outputTokens": 5
+        },
+        {
+          "id": "payment-5",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 2935.695,
+          "promptTokens": 149,
+          "outputTokens": 5
+        },
+        {
+          "id": "standard-4",
+          "answer": "293.88",
+          "correct": true,
+          "ms": 1728.986,
+          "promptTokens": 139,
+          "outputTokens": 7
+        },
+        {
+          "id": "reordered-7",
+          "answer": "101.21",
+          "correct": false,
+          "ms": 2962.877,
+          "promptTokens": 154,
+          "outputTokens": 7
+        },
+        {
+          "id": "reordered-5",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 1916.007,
+          "promptTokens": 156,
+          "outputTokens": 5
+        },
+        {
+          "id": "standard-8",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 1178.372,
+          "promptTokens": 139,
+          "outputTokens": 5
+        },
+        {
+          "id": "reordered-3",
+          "answer": "181.76",
+          "correct": false,
+          "ms": 3348.359,
+          "promptTokens": 156,
+          "outputTokens": 7
+        },
+        {
+          "id": "standard-7",
+          "answer": "101.21",
+          "correct": true,
+          "ms": 1643.864,
+          "promptTokens": 137,
+          "outputTokens": 7
+        },
+        {
+          "id": "payment-4",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 2155.678,
+          "promptTokens": 149,
+          "outputTokens": 5
+        },
+        {
+          "id": "payment-7",
+          "answer": "101.21",
+          "correct": false,
+          "ms": 2002.696,
+          "promptTokens": 147,
+          "outputTokens": 7
+        },
+        {
+          "id": "standard-1",
+          "answer": "13.90",
+          "correct": true,
+          "ms": 2203.881,
+          "promptTokens": 135,
+          "outputTokens": 6
+        },
+        {
+          "id": "standard-6",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 2540.297,
+          "promptTokens": 139,
+          "outputTokens": 5
+        },
+        {
+          "id": "payment-2",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 2953.009,
+          "promptTokens": 145,
+          "outputTokens": 5
+        },
+        {
+          "id": "reordered-4",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 2115.432,
+          "promptTokens": 156,
+          "outputTokens": 5
+        },
+        {
+          "id": "payment-6",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 2368.437,
+          "promptTokens": 149,
+          "outputTokens": 5
+        },
+        {
+          "id": "standard-5",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 2256.936,
+          "promptTokens": 139,
+          "outputTokens": 5
+        },
+        {
+          "id": "payment-3",
+          "answer": "174.81",
+          "correct": true,
+          "ms": 2491.03,
+          "promptTokens": 149,
+          "outputTokens": 7
+        }
+      ]
+    },
+    {
+      "model": "smol",
+      "pass": 2,
+      "samples": [
+        {
+          "id": "reordered-7",
+          "answer": "101.21",
+          "correct": false,
+          "ms": 1891.257,
+          "promptTokens": 154,
+          "outputTokens": 7
+        },
+        {
+          "id": "payment-8",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 1614.855,
+          "promptTokens": 150,
+          "outputTokens": 5
+        },
+        {
+          "id": "standard-1",
+          "answer": "13.90",
+          "correct": true,
+          "ms": 1270.886,
+          "promptTokens": 135,
+          "outputTokens": 6
+        },
+        {
+          "id": "standard-3",
+          "answer": "181.76",
+          "correct": true,
+          "ms": 1818.689,
+          "promptTokens": 139,
+          "outputTokens": 7
+        },
+        {
+          "id": "standard-4",
+          "answer": "293.88",
+          "correct": true,
+          "ms": 1558.468,
+          "promptTokens": 139,
+          "outputTokens": 7
+        },
+        {
+          "id": "reordered-2",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 1409.357,
+          "promptTokens": 152,
+          "outputTokens": 5
+        },
+        {
+          "id": "payment-5",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 1260.901,
+          "promptTokens": 149,
+          "outputTokens": 5
+        },
+        {
+          "id": "reordered-5",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 1557.767,
+          "promptTokens": 156,
+          "outputTokens": 5
+        },
+        {
+          "id": "standard-6",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 1355.137,
+          "promptTokens": 139,
+          "outputTokens": 5
+        },
+        {
+          "id": "payment-2",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 1491.599,
+          "promptTokens": 145,
+          "outputTokens": 5
+        },
+        {
+          "id": "reordered-6",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 2711.68,
+          "promptTokens": 156,
+          "outputTokens": 5
+        },
+        {
+          "id": "payment-7",
+          "answer": "101.21",
+          "correct": false,
+          "ms": 1599.141,
+          "promptTokens": 147,
+          "outputTokens": 7
+        },
+        {
+          "id": "reordered-1",
+          "answer": "13.90",
+          "correct": false,
+          "ms": 2063.976,
+          "promptTokens": 151,
+          "outputTokens": 6
+        },
+        {
+          "id": "standard-8",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 1808.49,
+          "promptTokens": 139,
+          "outputTokens": 5
+        },
+        {
+          "id": "reordered-4",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 2716.33,
+          "promptTokens": 156,
+          "outputTokens": 5
+        },
+        {
+          "id": "standard-2",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 2584.151,
+          "promptTokens": 135,
+          "outputTokens": 5
+        },
+        {
+          "id": "reordered-8",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 2349.636,
+          "promptTokens": 157,
+          "outputTokens": 5
+        },
+        {
+          "id": "payment-4",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 1907.67,
+          "promptTokens": 149,
+          "outputTokens": 5
+        },
+        {
+          "id": "payment-3",
+          "answer": "174.81",
+          "correct": true,
+          "ms": 2485.115,
+          "promptTokens": 149,
+          "outputTokens": 7
+        },
+        {
+          "id": "standard-5",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 2839.901,
+          "promptTokens": 139,
+          "outputTokens": 5
+        },
+        {
+          "id": "payment-1",
+          "answer": "13.90",
+          "correct": false,
+          "ms": 5390.865,
+          "promptTokens": 144,
+          "outputTokens": 6
+        },
+        {
+          "id": "reordered-3",
+          "answer": "181.76",
+          "correct": false,
+          "ms": 4906.124,
+          "promptTokens": 156,
+          "outputTokens": 7
+        },
+        {
+          "id": "payment-6",
+          "answer": "1.00",
+          "correct": false,
+          "ms": 2086.326,
+          "promptTokens": 149,
+          "outputTokens": 5
+        },
+        {
+          "id": "standard-7",
+          "answer": "101.21",
+          "correct": true,
+          "ms": 2300.644,
+          "promptTokens": 137,
+          "outputTokens": 7
+        }
+      ]
+    },
+    {
+      "model": "qwen",
+      "pass": 2,
+      "samples": [
+        {
+          "id": "reordered-7",
+          "answer": "101.21",
+          "correct": false,
+          "ms": 4390.05,
+          "promptTokens": 148,
+          "outputTokens": 7
+        },
+        {
+          "id": "payment-8",
+          "answer": "788.89",
+          "correct": true,
+          "ms": 4002.334,
+          "promptTokens": 144,
+          "outputTokens": 7
+        },
+        {
+          "id": "standard-1",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 2131.036,
+          "promptTokens": 130,
+          "outputTokens": 6
+        },
+        {
+          "id": "standard-3",
+          "answer": "181.76",
+          "correct": true,
+          "ms": 3477.067,
+          "promptTokens": 134,
+          "outputTokens": 7
+        },
+        {
+          "id": "standard-4",
+          "answer": "293.88",
+          "correct": true,
+          "ms": 3340.773,
+          "promptTokens": 134,
+          "outputTokens": 7
+        },
+        {
+          "id": "reordered-2",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 6642.01,
+          "promptTokens": 146,
+          "outputTokens": 6
+        },
+        {
+          "id": "payment-5",
+          "answer": "537.44",
+          "correct": true,
+          "ms": 11323.208,
+          "promptTokens": 143,
+          "outputTokens": 7
+        },
+        {
+          "id": "reordered-5",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 23321.893,
+          "promptTokens": 150,
+          "outputTokens": 6
+        },
+        {
+          "id": "standard-6",
+          "answer": "406.25",
+          "correct": true,
+          "ms": 10410.473,
+          "promptTokens": 134,
+          "outputTokens": 7
+        },
+        {
+          "id": "payment-2",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 5762.17,
+          "promptTokens": 139,
+          "outputTokens": 6
+        },
+        {
+          "id": "reordered-6",
+          "answer": "406.25",
+          "correct": false,
+          "ms": 6605.092,
+          "promptTokens": 150,
+          "outputTokens": 7
+        },
+        {
+          "id": "payment-7",
+          "answer": "0.00",
+          "correct": true,
+          "ms": 8229.37,
+          "promptTokens": 141,
+          "outputTokens": 5
+        },
+        {
+          "id": "reordered-1",
+          "answer": "12.99",
+          "correct": false,
+          "ms": 4093.016,
+          "promptTokens": 145,
+          "outputTokens": 6
+        },
+        {
+          "id": "standard-8",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 4096.355,
+          "promptTokens": 134,
+          "outputTokens": 6
+        },
+        {
+          "id": "reordered-4",
+          "answer": "293.88",
+          "correct": false,
+          "ms": 3628.22,
+          "promptTokens": 150,
+          "outputTokens": 7
+        },
+        {
+          "id": "standard-2",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 2754.197,
+          "promptTokens": 130,
+          "outputTokens": 6
+        },
+        {
+          "id": "reordered-8",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 2375.924,
+          "promptTokens": 151,
+          "outputTokens": 6
+        },
+        {
+          "id": "payment-4",
+          "answer": "286.04",
+          "correct": true,
+          "ms": 2143.342,
+          "promptTokens": 143,
+          "outputTokens": 7
+        },
+        {
+          "id": "payment-3",
+          "answer": "174.81",
+          "correct": true,
+          "ms": 1887.567,
+          "promptTokens": 143,
+          "outputTokens": 7
+        },
+        {
+          "id": "standard-5",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 1826.081,
+          "promptTokens": 134,
+          "outputTokens": 6
+        },
+        {
+          "id": "payment-1",
+          "answer": "20.00",
+          "correct": false,
+          "ms": 4506.692,
+          "promptTokens": 138,
+          "outputTokens": 6
+        },
+        {
+          "id": "reordered-3",
+          "answer": "169.87",
+          "correct": false,
+          "ms": 3479.069,
+          "promptTokens": 150,
+          "outputTokens": 7
+        },
+        {
+          "id": "payment-6",
+          "answer": "396.63",
+          "correct": true,
+          "ms": 2824.531,
+          "promptTokens": 143,
+          "outputTokens": 7
+        },
+        {
+          "id": "standard-7",
+          "answer": "101.21",
+          "correct": true,
+          "ms": 2851.659,
+          "promptTokens": 132,
+          "outputTokens": 7
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "qwen": {
+      "correct": 20,
+      "n": 48,
+      "p50": 3478.1,
+      "p95": 11323.2,
+      "seconds": 215.24,
+      "outputTokensPerSecond": 1.45,
+      "secondsPerCorrect": 10.762
+    },
+    "smol": {
+      "correct": 10,
+      "n": 48,
+      "p50": 2075.2,
+      "p95": 3348.4,
+      "seconds": 104.799,
+      "outputTokensPerSecond": 2.61,
+      "secondsPerCorrect": 10.48
+    }
+  }
+}

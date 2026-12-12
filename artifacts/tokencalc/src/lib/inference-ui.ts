@@ -1,4 +1,5 @@
 import { benchmark, calculate, example, type Scenario } from "./inference";
+import { mountAudit } from "./audit-ui";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const money = (n: number) => n > 0 && n < 0.005 ? "under $0.01" : usd.format(n);
@@ -9,6 +10,7 @@ const input = (id: string) => el<HTMLInputElement>(id);
 const put = (id: string, value: string) => { el(id).textContent = value; };
 
 export function mountCalculator() {
+  const stopAudit = mountAudit();
   const events = new AbortController();
   const { signal } = events;
   let edited = false;
@@ -21,7 +23,10 @@ export function mountCalculator() {
   };
   const params = new URLSearchParams(location.hash.slice(1));
   const entry = params.get("from");
-  if (entry && ["prices","compare","tools","margin","report"].includes(entry)) source = entry;
+  if (entry && ["prices","compare","tools","margin","report"].includes(entry)) {
+    source = entry;
+    el("self-host").scrollIntoView();
+  }
   const rates = ["inputRate","outputRate"].map(k => Number(params.get(k) || NaN));
   if (rates.every(n => Number.isFinite(n) && n >= 0 && n <= 1e9)) {
     input("inputRate").value = String(Number(rates[0].toPrecision(10)));
@@ -169,5 +174,5 @@ export function mountCalculator() {
       button.disabled = false;
     }
   }, { signal });
-  return () => events.abort();
+  return () => { events.abort(); stopAudit(); };
 }

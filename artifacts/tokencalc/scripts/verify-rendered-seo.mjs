@@ -7,7 +7,7 @@ import serve from "serve-handler";
 
 const quote = "/ai-service-pricing-calculator";
 const guide = "/blog/how-to-price-ai-support-chatbot";
-const routes = ["/", quote, "/pricing", "/blog", guide, "/compare"];
+const routes = ["/", "/benchmarks", quote, "/pricing", "/blog", guide, "/compare"];
 const navigation = [
   { path: "/pricing", link: 'nav a[href="/pricing"]' },
   { path: "/blog", link: 'footer a[href="/blog"]' },

@@ -7,6 +7,8 @@
   },
   "packageManager": "pnpm@11.19.0",
   "scripts": {
+    "audit:counts": "wrangler d1 execute llm-margin --remote --command \"SELECT COUNT(*) AS requests, COUNT(CASE WHEN source = 'file' THEN 1 END) AS from_files, COUNT(CASE WHEN spend_band IN ('1k-5k','5k-plus') THEN 1 END) AS at_least_1k FROM bill_review_requests\"",
+    "audit:contacts": "wrangler d1 execute llm-margin --remote --command \"SELECT requested_at, email, spend_band, goal, source FROM bill_review_requests ORDER BY requested_at DESC LIMIT 100\"",
     "pilot:counts": "wrangler d1 execute llm-margin --remote --command \"SELECT COUNT(*) AS requests, COUNT(CASE WHEN spend_band <> 'below-1k' THEN 1 END) AS at_least_1k FROM inference_pilot_requests\"",
     "pilot:contacts": "wrangler d1 execute llm-margin --remote --command \"SELECT requested_at, email, spend_band, source, offer FROM inference_pilot_requests ORDER BY requested_at DESC LIMIT 100\"",
     "preinstall": "node ./scripts/enforce-pnpm.mjs",

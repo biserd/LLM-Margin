@@ -12,6 +12,7 @@ import { RouteMetadataDefaults } from "@/components/RouteMetadata";
 
 const MarginSimulator = lazy(() => import("@/pages/MarginSimulator"));
 const InferenceHome = lazy(() => import("@/pages/QuoteHome"));
+const Benchmarks = lazy(() => import("@/pages/Benchmarks"));
 const QuoteBuilder = lazy(() => import("@/pages/QuoteBuilder"));
 const AgentsPage = lazy(() => import("@/pages/AgentsPage"));
 const CostPerUser = lazy(() => import("@/pages/CostPerUser"));
@@ -60,6 +61,7 @@ function Router() {
         <Suspense fallback={<LoadingSpinner />}>
           <Switch>
             <Route path="/" component={InferenceHome} />
+            <Route path="/benchmarks" component={Benchmarks} />
             <Route path="/margin-calculator" component={MarginSimulator} />
             <Route path="/ai-service-pricing-calculator" component={QuoteBuilder} />
             <Route path="/quote/:id" component={QuoteBuilder} />

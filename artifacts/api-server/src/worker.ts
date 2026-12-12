@@ -884,6 +884,25 @@ async function routeApi(
     if (origin && origin !== new URL(request.url).origin) throw new HttpError(403, "Cross-origin requests are not allowed.");
     if (!request.headers.get("content-type")?.includes("application/json")) throw new HttpError(415, "Use application/json.");
   }
+  if (pathname === "/api/bill-review" && method === "POST") {
+    if (request.headers.get("Origin") !== new URL(request.url).origin) {
+      throw new HttpError(403, "Submit the request from LLM Margin.");
+    }
+    await limitRequests(env, "bill-review:" + (request.headers.get("cf-connecting-ip") || "local"), 6);
+    const body = await readSmallJson(request);
+    const { email, spend, goal, source, consent } = body;
+    if (Object.keys(body).length !== 5 ||
+        typeof email !== "string" || !isValidEmail(normalizeEmail(email)) ||
+        typeof spend !== "string" || !["below-1k","1k-5k","5k-plus","unknown"].includes(spend) ||
+        typeof goal !== "string" || !["charges","switch","margin"].includes(goal) ||
+        (source !== "sample" && source !== "file") || consent !== true) {
+      throw new HttpError(400, "Check the follow-up details.");
+    }
+    await env.DB.prepare(
+      "INSERT INTO bill_review_requests (email,spend_band,goal,source) VALUES (?,?,?,?) ON CONFLICT(email) DO NOTHING",
+    ).bind(normalizeEmail(email), spend, goal, source).run();
+    return json({ accepted: true }, 202);
+  }
   if (pathname === "/api/inference-pilot" && method === "POST") {
     if (request.headers.get("Origin") !== new URL(request.url).origin) {
       throw new HttpError(403, "Submit the request from LLM Margin.");

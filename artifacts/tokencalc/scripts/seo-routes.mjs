@@ -4,6 +4,7 @@
 
 export const STATIC_ROUTES = [
   "/",
+  "/benchmarks",
   "/margin-calculator",
   "/ai-service-pricing-calculator",
   "/agents",

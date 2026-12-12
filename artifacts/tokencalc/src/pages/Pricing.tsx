@@ -8,6 +8,7 @@ export default function Pricing() {
     <h1 className="text-4xl md:text-5xl font-bold text-center">LLM Margin pricing</h1>
     <section className="mt-10 rounded-2xl border p-7 bg-primary/5">
       <h2 className="text-2xl font-bold">Inference costs</h2>
+      <p className="mt-3">Run the <a href="/" className="underline font-medium">free AI bill audit</a> in your browser or on the command line. No account is needed. A follow-up request is optional and free.</p>
       <p className="mt-3">Use the <a href="/" className="underline font-medium">API vs GPU calculator</a> and its open-source command line tool for free.</p>
       <p className="mt-3">We’re testing demand for a weekly cost review of one production workload at $99 per team per month. <a href="/#pilot" className="underline font-medium">Request a pilot invite</a> with no charge or subscription.</p>
     </section>

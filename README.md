@@ -1,6 +1,10 @@
 # LLM Margin
 
-[Should you self-host your LLM?](https://llmmargin.com/) Get a monthly estimate from your input and output token volumes, API rates and a real inference benchmark. See the cost of idle GPUs and requests that still need the API.
+[Run a free AI bill audit](https://llmmargin.com/) or [download the MIT CLI](https://llmmargin.com/bill-audit.mjs). Analyze a CSV or JSON export locally, compare periods, test a budget and review possible repeated or failed charges. [Supported formats, privacy and commands](docs/bill-audit.md).
+
+[Read the Qwen and SmolLM2 invoice benchmarks](https://llmmargin.com/benchmarks) or [reproduce both tests](benchmarks/invoice-v1/README.md) with pinned model revisions, checksums, prompts, per-request answers and timings.
+
+[Should you self-host your LLM?](https://llmmargin.com/#self-host) Get a monthly estimate from your input and output token volumes, API rates and a real inference benchmark. See the cost of idle GPUs and requests that still need the API.
 
 ## Run the calculator offline
 

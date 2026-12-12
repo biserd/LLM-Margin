@@ -132,7 +132,7 @@ try {
   await noJs.goto(base, { waitUntil: "domcontentloaded" });
   assert.match(
     await noJs.$eval("main h1", (el) => el.textContent),
-    /Should you self-host your LLM/,
+    /Where does your AI budget go/,
   );
   assert.ok(
     await noJs.$eval(

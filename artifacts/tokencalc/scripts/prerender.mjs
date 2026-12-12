@@ -94,6 +94,10 @@ async function main() {
   console.log(`[prerender] basePath: "${basePath || "/"}"`);
 
   await fs.access(path.join(distDir, "index.html"));
+  for (const file of ["results", "no-example"]) {
+    await fs.copyFile(new URL("../../../benchmarks/invoice-v1/" + file + ".json", import.meta.url),
+      path.join(distDir, "invoice-" + file + ".json"));
+  }
   // Ship the exact same model as a readable, dependency-free command line tool.
   const source = await fs.readFile(new URL("../src/lib/inference.ts", import.meta.url), "utf8");
   const cli = await fs.readFile(new URL("./inference-cli.txt", import.meta.url), "utf8");
@@ -169,7 +173,7 @@ async function main() {
           const canonicalHref = canonicals.at(-1)?.getAttribute("href") ?? "";
           const isHomepage = canonicalHref === "https://llmmargin.com/";
           const defaultTitle =
-            "LLM Cost Calculator | Self-Hosting vs API | LLM Margin";
+            "Free AI Bill Audit & LLM Cost Calculator | LLM Margin";
           let preferredTitle = titles.find((node) => {
             const text = node.textContent?.trim();
             return text && (isHomepage || text !== defaultTitle);

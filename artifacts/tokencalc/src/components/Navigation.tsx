@@ -16,7 +16,7 @@ export function Navigation() {
 
   const links = [
     { href: "/ai-service-pricing-calculator", label: "Quote Builder" },
-    { href: "/margin-calculator", label: "Calculators" },
+    { href: "/benchmarks", label: "Benchmarks" },
     { href: "/tools", label: "Free Tools" },
     { href: "/llm-pricing", label: "LLM Prices" },
     { href: "/agents", label: "For Agents" },
@@ -31,7 +31,7 @@ export function Navigation() {
   const initial = (user?.email?.[0] ?? "?").toUpperCase();
 
   return (
-    <nav className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <nav className="sticky top-0 z-50 w-full border-b bg-background">
       <div className="container mx-auto px-4 h-14 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2 font-bold text-lg">
           <div className="w-6 h-6 rounded bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-bold">
@@ -129,7 +129,7 @@ export function Navigation() {
             className="hidden md:inline-flex"
             data-testid="button-get-pro"
           >
-            <a href={location === "/" ? "#pilot" : "/"}>{location === "/" ? "Team pilot" : "API vs GPU"}</a>
+            <a href={location === "/" ? "#audit" : "/"}>Free bill audit</a>
           </Button>
         </div>
       </div>

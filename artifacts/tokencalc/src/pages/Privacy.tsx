@@ -22,6 +22,14 @@ export default function Privacy() {
           <section>
             <h2 className="text-xl font-semibold mb-2">1. Information we collect</h2>
             <p className="text-muted-foreground mb-2">
+              <strong>AI bill audit.</strong> The analyzer processes your export on your device. We do not
+              receive your bill, report, model labels or amounts. Saved reports include labels, dates and totals.
+              Analytics can record actions such as trying a sample, completing an audit and saving a report.
+              If you request a free follow-up, we store your email, selected spend range and topic, whether
+              you used the sample, and request time in Cloudflare. This authorizes contact about your request only.
+              <a className="underline" href="/contact"> Request removal</a> at any time.
+            </p>
+            <p className="text-muted-foreground mb-2">
               <strong>Inference calculator and pilot.</strong> Token volumes, rates and benchmark files stay in
               your browser. A report you copy includes your numbers. If you request a pilot invitation, we
               store your email, spending range, entry point, offer and request time in Cloudflare to assess

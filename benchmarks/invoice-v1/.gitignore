@@ -1,0 +1,6 @@
+weights/
+*.gguf
+*.log
+local-*.json
+replication.json
+__pycache__/
