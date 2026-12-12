@@ -24,6 +24,14 @@ def decision(item, pr):
     return "merged"
 
 
+def review_checks(checks):
+    # Workers Builds is a separate, non-required upload of a preview version.
+    # The trusted release is built again locally after manual approval.
+    required = [c for c in checks if c["name"] != "Workers Builds: llm-margin" or c.get("workflow")]
+    return (any(c.get("workflow") == "Daily SEO" and c["name"] == "check" and c["bucket"] == "pass"
+                for c in required) and all(c["bucket"] in ("pass","skipping") for c in required))
+
+
 def run(*args):
     subprocess.run(args, cwd=ROOT, check=True)
 
@@ -98,13 +106,23 @@ def main():
         paths = cmd("git","diff","--name-only",item["sha"]+"^",item["sha"]).splitlines()
         if not scope(paths, item) or cmd("git","diff","--name-only",item["sha"],head,"--",*paths):
             raise ValueError("Merged files differ from the review")
-        checks = json.loads(cmd("gh","pr","checks",str(item["pr"]),"--repo",REPO,"--json","bucket,name"))
-        if not checks or any(c["bucket"] not in ("pass","skipping") for c in checks) or not any(
-                c["name"] == "check" and c["bucket"] == "pass" for c in checks):
+        # gh reports nonzero for any failed check. Evaluate the structured results.
+        checks = subprocess.run(["gh","pr","checks",str(item["pr"]),"--repo",REPO,
+                                 "--json","bucket,name,workflow"], text=True, capture_output=True)
+        if not checks.stdout or not review_checks(json.loads(checks.stdout)):
             raise ValueError("Awaiting green review checks")
     before = audit()
     if not before["pages"] or before["issues"]:
         raise ValueError("Unhealthy baseline. Investigate before deploying.")
+    # Workers Builds may have already deployed main since the merge.
+    if all(item["url"] in before["pages"] for item in approved) and verify(approved,before) == "live":
+        version = worker()
+        for item in approved:
+            item.update(status="live", worker=version,
+                        published=str(datetime.now(ZoneInfo("America/Los_Angeles")).date()))
+        ledger.save(rev,state)
+        print("Verified already-live reviewed changes", version)
+        return
     write(WORK/"site.json",before)
     run(which("pnpm") or "pnpm","build")
     run("node","artifacts/tokencalc/scripts/verify-rendered-seo.mjs","--dist")

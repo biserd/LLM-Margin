@@ -4,7 +4,7 @@ import unittest
 
 from discover import browser, intent_overlap, plan
 from ledger import reserve
-from publish import decision
+from publish import decision, review_checks
 from release import REPO, scope, validate_page
 from seo_site import ORIGIN, ROOT
 
@@ -139,6 +139,15 @@ class Approval(unittest.TestCase):
             self.assertEqual(decision(self.item,dict(self.pr,**patch)),"blocked")
         self.assertEqual(decision(self.item,dict(self.pr,merged=False,state="open")),"pending")
         self.assertEqual(decision(self.item,dict(self.pr,merged=False)),"declined")
+
+    def test_review_requires_trusted_build(self):
+        check = dict(workflow="Daily SEO",name="check",bucket="pass")
+        preview = dict(workflow="",name="Workers Builds: llm-margin",bucket="fail")
+        self.assertTrue(review_checks([check,preview]))
+        self.assertFalse(review_checks([preview]))
+        self.assertFalse(review_checks([dict(check, workflow="Other")]))
+        self.assertFalse(review_checks([check,dict(preview,name="lint")]))
+        self.assertFalse(review_checks([dict(check,bucket="pending")]))
 
     def test_no_infrastructure_change(self):
         self.assertFalse(scope(["wrangler.jsonc"], self.item))

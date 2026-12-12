@@ -72,7 +72,7 @@ def reserve(kind, terms, device="desktop", *, day, execute):
         RETURNING request""")
     if not rows or rows[0]["request"] != key:
         raise RuntimeError("Budget hold, duplicate or daily limit. Use free evidence only.")
-    return {"endpoint": ENDPOINTS[kind], "body": [task], "noAiMode": True,
+    return {"request": {"method": "POST", "path": ENDPOINTS[kind], "data": [task], "noAiMode": True},
             "reserved_cents": amount, "receipt": key, "day": str(day)}
 
 

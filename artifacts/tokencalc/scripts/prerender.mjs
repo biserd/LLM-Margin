@@ -129,18 +129,23 @@ async function main() {
   const origin = `http://127.0.0.1:${port}`;
   console.log(`[prerender] static server on ${origin}${basePath || ""}`);
 
-  const executablePath = resolveChromium();
+  let executablePath = resolveChromium();
+  const workersBuild = !executablePath && process.env.WORKERS_CI === "1" && process.platform === "linux";
+  let browserArgs = ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"];
+  // The Workers build image has no Chrome and the workspace disables Puppeteer's postinstall.
+  // Unpack the pinned headless shell only at build time. It never enters the Worker bundle.
+  if (workersBuild) {
+    const { default: chromium } = await import("@sparticuz/chromium");
+    executablePath = await chromium.executablePath();
+    browserArgs = [...chromium.args, "--disable-dev-shm-usage"];
+  }
   console.log(
     `[prerender] chromium: ${executablePath || "(puppeteer bundled)"}`,
   );
   const browser = await puppeteer.launch({
-    headless: true,
+    headless: workersBuild ? "shell" : true,
     executablePath,
-    args: [
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage",
-    ],
+    args: browserArgs,
   });
 
   try {
