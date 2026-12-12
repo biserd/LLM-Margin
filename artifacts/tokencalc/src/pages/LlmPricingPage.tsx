@@ -370,6 +370,55 @@ export default function LlmPricingPage() {
             </div>
           </div>
 
+          <section className="space-y-3" aria-labelledby="workload-example">
+            <h2 id="workload-example" className="text-xl font-semibold">
+              When does the cheaper input rate cost more?
+            </h2>
+            <p className="max-w-3xl leading-relaxed">
+              Suppose you summarize 10,000 support tickets a month. Each request sends 1,000 tokens.
+              Model A charges $0.50 for input and $4 for output per million tokens.
+              Model B charges $1 for input and $1.50 for output. These are example rates.
+            </p>
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full text-sm tabular-nums">
+                <caption className="sr-only">Monthly cost in US dollars for 10,000 summaries at three answer lengths</caption>
+                <thead className="bg-muted/50 text-left">
+                  <tr>
+                    <th scope="col" className="p-3">Output per ticket</th>
+                    <th scope="col" className="p-3 text-right">Model A</th>
+                    <th scope="col" className="p-3 text-right">Model B</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ["100 tokens", "$9.00", "$11.50"],
+                    ["200 tokens", "$13.00", "$13.00"],
+                    ["250 tokens", "$15.00", "$13.75"],
+                  ].map(([length, a, b]) => (
+                    <tr key={length} className="border-t">
+                      <th scope="row" className="p-3 text-left font-normal">{length}</th>
+                      <td className="p-3 text-right">{a}</td>
+                      <td className="p-3 text-right">{b}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="max-w-3xl leading-relaxed">
+              The two rates break even at 200 output tokens per ticket. With a 250-token answer,
+              you pay for 10 million input and 2.5 million output tokens. Model B costs
+              {" "}$10 + $3.75 = $13.75, saving $1.25 a month.
+            </p>
+            <p className="max-w-3xl leading-relaxed">
+              That advantage disappears if Model B needs a full retry on 10% of tickets and
+              Model A succeeds on the first try. The extra 1,000 requests bring B to about
+              $15.13. Use your actual retry rate to{" "}
+              <Link href="/blog/ai-agent-cost-per-task" className="text-primary underline underline-offset-4">
+                compare costs per accepted result
+              </Link>.
+            </p>
+          </section>
+
           <div className="bg-card border rounded-xl p-5">
             <h3 className="font-semibold mb-1">Turn these prices into a margin forecast</h3>
             <p className="text-sm text-muted-foreground mb-4">
