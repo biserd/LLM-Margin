@@ -7,6 +7,8 @@
   },
   "packageManager": "pnpm@11.19.0",
   "scripts": {
+    "pilot:counts": "wrangler d1 execute llm-margin --remote --command \"SELECT COUNT(*) AS requests, COUNT(CASE WHEN spend_band <> 'below-1k' THEN 1 END) AS at_least_1k FROM inference_pilot_requests\"",
+    "pilot:contacts": "wrangler d1 execute llm-margin --remote --command \"SELECT requested_at, email, spend_band, source, offer FROM inference_pilot_requests ORDER BY requested_at DESC LIMIT 100\"",
     "preinstall": "node ./scripts/enforce-pnpm.mjs",
     "build": "pnpm run typecheck && pnpm --filter @workspace/tokencalc run build && wrangler deploy --dry-run",
     "deploy": "pnpm run build && wrangler d1 migrations apply llm-margin --remote && wrangler deploy",

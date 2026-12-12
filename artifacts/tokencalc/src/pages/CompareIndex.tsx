@@ -44,6 +44,7 @@ export default function CompareIndex() {
             Open a preset matchup to compare input and output token prices. Enter
             the same usage for both models to estimate what each would cost per month.
           </p>
+          <a className="inline-block mt-3 text-primary underline underline-offset-4" href="/#from=compare">Compare API costs with self-hosting →</a>
         </div>
       </div>
 

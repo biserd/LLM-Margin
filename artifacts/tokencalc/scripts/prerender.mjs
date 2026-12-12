@@ -6,6 +6,7 @@ import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import handler from "serve-handler";
 import puppeteer from "puppeteer";
+import ts from "typescript";
 import { ALL_ROUTES } from "./seo-routes.mjs";
 
 function resolveChromium() {
@@ -93,6 +94,13 @@ async function main() {
   console.log(`[prerender] basePath: "${basePath || "/"}"`);
 
   await fs.access(path.join(distDir, "index.html"));
+  // Ship the exact same model as a readable, dependency-free command line tool.
+  const source = await fs.readFile(new URL("../src/lib/inference.ts", import.meta.url), "utf8");
+  const cli = await fs.readFile(new URL("./inference-cli.txt", import.meta.url), "utf8");
+  const model = ts.transpileModule(source, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+  });
+  await fs.writeFile(path.join(distDir, "inference-cost.mjs"), model.outputText + "\n" + cli);
 
   const shell = await fs.readFile(path.join(distDir, "index.html"), "utf8");
   const manifest = JSON.parse(
@@ -161,7 +169,7 @@ async function main() {
           const canonicalHref = canonicals.at(-1)?.getAttribute("href") ?? "";
           const isHomepage = canonicalHref === "https://llmmargin.com/";
           const defaultTitle =
-            "Price Your AI Service. Send a Better Client Quote. | LLM Margin";
+            "LLM Cost Calculator | Self-Hosting vs API | LLM Margin";
           let preferredTitle = titles.find((node) => {
             const text = node.textContent?.trim();
             return text && (isHomepage || text !== defaultTitle);

@@ -6,7 +6,7 @@ export default function Privacy() {
       <link rel="canonical" href="https://llmmargin.com/privacy" />
       <div className="container mx-auto px-4 py-12 max-w-3xl">
         <h1 className="text-3xl font-bold mb-2">Privacy Policy</h1>
-        <p className="text-sm text-muted-foreground mb-8">Last updated: October 24, 2026</p>
+        <p className="text-sm text-muted-foreground mb-8">Last updated December 12, 2026</p>
 
         <div className="prose prose-sm dark:prose-invert max-w-none space-y-6 text-foreground">
           <section>
@@ -21,6 +21,13 @@ export default function Privacy() {
 
           <section>
             <h2 className="text-xl font-semibold mb-2">1. Information we collect</h2>
+            <p className="text-muted-foreground mb-2">
+              <strong>Inference calculator and pilot.</strong> Token volumes, rates and benchmark files stay in
+              your browser. A report you copy includes your numbers. If you request a pilot invitation, we
+              store your email, spending range, entry point, offer and request time in Cloudflare to assess
+              fit and contact you about the pilot. This does not enroll you in a newsletter. You can
+              <a className="underline" href="/contact"> request removal</a> at any time.
+            </p>
             <p className="text-muted-foreground mb-2">
               <strong>Usage information:</strong> Google Analytics measures page views and product actions such as
               saving a draft and opening checkout. We do not intentionally send quote contents, client names,

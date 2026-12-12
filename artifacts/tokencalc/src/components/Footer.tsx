@@ -12,7 +12,7 @@ export function Footer() {
               LLM Margin
             </Link>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Clear pricing and client quotes for AI freelancers and small agencies.
+              Compare inference costs, protect AI margins and price client work.
             </p>
           </div>
 

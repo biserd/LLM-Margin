@@ -11,7 +11,7 @@ import { AuthProvider } from "@/lib/auth";
 import { RouteMetadataDefaults } from "@/components/RouteMetadata";
 
 const MarginSimulator = lazy(() => import("@/pages/MarginSimulator"));
-const QuoteHome = lazy(() => import("@/pages/QuoteHome"));
+const InferenceHome = lazy(() => import("@/pages/QuoteHome"));
 const QuoteBuilder = lazy(() => import("@/pages/QuoteBuilder"));
 const AgentsPage = lazy(() => import("@/pages/AgentsPage"));
 const CostPerUser = lazy(() => import("@/pages/CostPerUser"));
@@ -59,7 +59,7 @@ function Router() {
       <main className="flex-1">
         <Suspense fallback={<LoadingSpinner />}>
           <Switch>
-            <Route path="/" component={QuoteHome} />
+            <Route path="/" component={InferenceHome} />
             <Route path="/margin-calculator" component={MarginSimulator} />
             <Route path="/ai-service-pricing-calculator" component={QuoteBuilder} />
             <Route path="/quote/:id" component={QuoteBuilder} />

@@ -59,6 +59,7 @@ export default function ToolsIndex() {
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
             Model AI credits, usage limits, retry and context costs, and feature profitability. No signup required.
           </p>
+          <a className="inline-block mt-4 text-primary underline underline-offset-4" href="/#from=tools">Try the open-source API vs GPU cost calculator →</a>
         </div>
       </section>
 

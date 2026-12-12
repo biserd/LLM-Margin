@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { fetchModels, type ModelPrice, getProviderColor } from "@/lib/pricing";
 import { COMPARE_PAIRS } from "@/lib/comparePairs";
 import { SeoFooter } from "@/components/SeoFooter";
+import { InferenceLink } from "@/components/InferenceLink";
 
 const HIGHLIGHTED_IDS = [
   "openai/gpt-4o-mini",
@@ -169,6 +170,7 @@ export default function LlmPricingPage() {
               where available. The table uses OpenRouter pricing and falls back to a saved snapshot
               when live data is unavailable.
             </p>
+            <InferenceLink source="prices" />
           </div>
         </div>
       </div>
@@ -339,6 +341,7 @@ export default function LlmPricingPage() {
                             >
                               {m.provider.replace("meta-llama", "Meta")}
                             </p>
+                            <InferenceLink source="prices" model={m} />
                           </td>
                           <td className="px-4 py-3 font-mono tabular-nums">
                             ${m.inputPricePerMillion.toFixed(3)}

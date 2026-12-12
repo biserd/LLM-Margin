@@ -13,6 +13,7 @@ import {
   Legend,
 } from "recharts";
 import { Button } from "@/components/ui/button";
+import { InferenceLink } from "@/components/InferenceLink";
 import { fetchModels, type ModelPrice } from "@/lib/pricing";
 import { calcCallCost, formatUSD } from "@/lib/calculator";
 import {
@@ -260,6 +261,7 @@ function PairView({ pair }: PairViewProps) {
                     </dd>
                   </div>
                 </dl>
+                <InferenceLink source="compare" model={i === 0 ? modelA : modelB} />
               </div>
             ))}
           </div>

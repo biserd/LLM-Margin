@@ -884,6 +884,24 @@ async function routeApi(
     if (origin && origin !== new URL(request.url).origin) throw new HttpError(403, "Cross-origin requests are not allowed.");
     if (!request.headers.get("content-type")?.includes("application/json")) throw new HttpError(415, "Use application/json.");
   }
+  if (pathname === "/api/inference-pilot" && method === "POST") {
+    if (request.headers.get("Origin") !== new URL(request.url).origin) {
+      throw new HttpError(403, "Submit the request from LLM Margin.");
+    }
+    await limitRequests(env, "pilot:" + (request.headers.get("cf-connecting-ip") || "local"), 6);
+    const { email, spend, source, consent, offer } = await readSmallJson(request);
+    if (typeof email !== "string" || !isValidEmail(normalizeEmail(email)) ||
+        typeof spend !== "string" || !["below-1k","1k-5k","5k-20k","20k-plus"].includes(spend) ||
+        typeof source !== "string" || !["direct","prices","compare","tools","margin","report"].includes(source) ||
+        consent !== true || offer !== "weekly-99-v1") {
+      throw new HttpError(400, "Check the pilot request details.");
+    }
+    // Keep the original opt-in. A repeat request must neither reveal nor overwrite it.
+    await env.DB.prepare(
+      "INSERT INTO inference_pilot_requests (email,spend_band,source,offer) VALUES (?,?,?,?) ON CONFLICT(email) DO NOTHING",
+    ).bind(normalizeEmail(email), spend, source, offer).run();
+    return json({ accepted: true }, 202);
+  }
   if (pathname === "/api/estimate" && method === "POST") {
     await limitRequests(env, `public-agent:${request.headers.get("cf-connecting-ip") || "local"}`);
     return json(calculateQuote(validatedInput(await readSmallJson(request))));

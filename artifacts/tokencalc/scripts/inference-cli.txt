@@ -1,0 +1,20 @@
+// Run with Node 22+. Pass a scenario as JSON on stdin and optionally a local
+// benchmark file as the first argument. No packages or network calls required.
+// node inference-cost.mjs result.json < scenario.json
+// Library usage: import { calculate, benchmark, example } from "./inference-cost.mjs";
+import { pathToFileURL } from "node:url";
+import { readFileSync } from "node:fs";
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    if (process.argv[2] === "--example") {
+      console.log(JSON.stringify(example, null, 2));
+    } else {
+      const scenario = JSON.parse(readFileSync(0, "utf8"));
+      if (process.argv[2]) scenario.tps = benchmark(JSON.parse(readFileSync(process.argv[2], "utf8"))).tps;
+      console.log(JSON.stringify(calculate(scenario), null, 2));
+    }
+  } catch {
+    console.error("Check the scenario values and benchmark. Run node inference-cost.mjs --example for the input format.");
+    process.exitCode = 1;
+  }
+}

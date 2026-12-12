@@ -1,4 +1,5 @@
 import "./home.css";
+import { mountCalculator } from "./lib/inference-ui";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const isHome = window.location.pathname.replace(/\/$/, "") === base;
@@ -8,6 +9,7 @@ if (!isHome) {
   // Those paths still need the real router, auth checks and full app styles.
   void import("./main");
 } else {
+  mountCalculator();
   // Native links and the native <details> menu don't need the React runtime.
   const accountLink = document.querySelector<HTMLAnchorElement>(
     '[data-testid="button-sign-in"]',

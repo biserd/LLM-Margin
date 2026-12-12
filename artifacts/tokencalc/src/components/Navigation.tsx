@@ -39,7 +39,7 @@ export function Navigation() {
           </div>
           LLM Margin
         </Link>
-        <div className="hidden md:flex items-center gap-6">
+        <div className="hidden lg:flex items-center gap-5">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -55,7 +55,7 @@ export function Navigation() {
           ))}
         </div>
         <div className="flex items-center gap-3">
-          <details className="md:hidden relative">
+          <details className="lg:hidden relative">
             <summary className="cursor-pointer text-sm">Menu</summary>
             <div className="absolute right-0 top-8 bg-background border rounded-lg p-4 w-48 shadow-lg space-y-3">
               {links.map((link) => (
@@ -129,7 +129,7 @@ export function Navigation() {
             className="hidden md:inline-flex"
             data-testid="button-get-pro"
           >
-            <Link href="/ai-service-pricing-calculator">Build a quote</Link>
+            <a href={location === "/" ? "#pilot" : "/"}>{location === "/" ? "Team pilot" : "API vs GPU"}</a>
           </Button>
         </div>
       </div>

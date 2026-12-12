@@ -174,6 +174,7 @@ export default function MarginSimulator() {
             ))}
           </ul>
           <p className="text-xs text-muted-foreground italic">Pressure-test your AI unit economics before raising or repricing.</p>
+          <a className="inline-block mt-3 text-primary underline underline-offset-4" href="/#from=margin">Would your margins improve with an open model? Check GPU costs →</a>
         </div>
       </div>
 
