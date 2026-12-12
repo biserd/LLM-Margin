@@ -1,0 +1,79 @@
+{
+  "query": "vllm benchmark",
+  "title": "What does your vLLM benchmark mean for your GPU bill?",
+  "seoTitle": "vLLM Benchmark to GPU Cost, With a Worked Example",
+  "description": "Turn vLLM output tokens per second into monthly capacity, estimate API overflow, and check whether a dedicated GPU pays for your workload.",
+  "intro": "An inference server that generates 80 tokens per second can deliver about 168 million output tokens a month after a 20% capacity reserve. Whether it saves money depends on how much of that capacity you use and when requests arrive.",
+  "date": "2026-12-12",
+  "sections": [
+    {
+      "title": "Measure the traffic you actually serve",
+      "paragraphs": [
+        "Start with a staging server and a model you already run. Record the vLLM version, model revision, GPU count, precision and cache settings. An invoice extractor with a long prompt and a short answer behaves differently from a coding assistant that writes thousands of tokens.",
+        "For a first check, set MODEL to the model served on your local endpoint. This command requests synthetic prompts with 1,024 input and 256 output tokens. It limits concurrency to eight. Run it in a writable directory and keep the JSON file. Repeat with representative, de-identified traffic and the request rates you expect at peak."
+      ],
+      "code": "vllm bench serve --model \"$MODEL\" \\\n  --base-url http://localhost:8000 \\\n  --dataset-name random --num-prompts 200 \\\n  --random-input-len 1024 --random-output-len 256 \\\n  --max-concurrency 8 --save-result \\\n  --result-filename capacity.json"
+    },
+    {
+      "title": "Read the right speed from the JSON",
+      "paragraphs": [
+        "Use output_throughput. It counts generated tokens across the run divided by elapsed seconds. Using total token throughput would also count the prompt. Multiplying output_throughput by the number of concurrent requests would count the same work twice.",
+        "Here is an illustrative fragment for the calculation below. We did not measure a specific GPU. Use a run with completed requests and zero failures. Check time to first token and tail latency against the experience your users expect. A run that misses those targets overstates the capacity you can sell."
+      ],
+      "code": "{\n  \"completed\": 200,\n  \"failed\": 0,\n  \"output_throughput\": 80\n}"
+    },
+    {
+      "title": "Convert 80 tokens per second into a monthly bill",
+      "paragraphs": [
+        "Assume 730 paid hours, one deployment at $1.25 an hour and $150 a month in other operating costs. Reserve 20% of capacity for variability. These are example prices. Replace them with the full cost of the hardware and services used in your test.",
+        "Usable capacity is 80 \u00d7 3,600 \u00d7 730 \u00d7 0.8 = 168,192,000 output tokens. The monthly cost is 730 \u00d7 $1.25 + $150 = $1,062.50.",
+        "Now suppose your app uses 500 million input and 125 million output tokens. At $1.50 per million input and $6 per million output, an API costs $750 + $750 = $1,500. The workload fits on average. If all of it can run locally at acceptable quality and latency, the difference is $437.50 a month.",
+        "At this 4-to-1 input mix, every million output tokens replaces $12 of API spend. You need to serve about 88.54 million output tokens locally each month to cover the fixed bill. At 60 million output tokens, the API costs just $720."
+      ]
+    },
+    {
+      "title": "A faster server can still cost more",
+      "paragraphs": [
+        "Imagine all 125 million output tokens arrive during 220 business hours and requests cannot wait. At the same measured speed and reserve, the server can deliver only 50.688 million during those hours. The remaining 74.312 million go to the API.",
+        "At the same token mix that overflow costs $891.74. Keeping the server running all month brings the total to $1,954.24, or $454.24 more than the API alone. If you can queue jobs overnight, shut down idle capacity or negotiate different rates, rerun the comparison.",
+        "Use the calculator below for the monthly average. Then check your busiest hours separately. Before buying capacity, compare the two routes on the same tasks and count accepted answers, retries and human review."
+      ]
+    }
+  ],
+  "faq": [
+    [
+      "Can I use a single chat session as the benchmark?",
+      "A single stream can help you judge responsiveness. For sizing a shared server, use aggregate output throughput at representative concurrency and check response times."
+    ],
+    [
+      "What happens if the benchmark has failures?",
+      "Inspect the server logs and retry at a sustainable rate. The LLM Margin importer requires completed requests, positive output throughput and zero failed requests for vLLM."
+    ],
+    [
+      "Should I multiply the hourly price by the GPU count?",
+      "Use the hourly bill for the entire deployment that produced the measurement. If your provider already quotes a complete multi-GPU instance, use that price once."
+    ]
+  ],
+  "links": [
+    [
+      "Run the inference cost calculator",
+      "/"
+    ],
+    [
+      "Compare API prices per million tokens",
+      "/llm-pricing"
+    ],
+    [
+      "Calculate cost per accepted task",
+      "/blog/ai-agent-cost-per-task"
+    ],
+    [
+      "vLLM benchmark command reference",
+      "https://docs.vllm.ai/en/latest/cli/bench/serve/"
+    ],
+    [
+      "How vLLM computes output throughput",
+      "https://github.com/vllm-project/vllm/blob/main/vllm/benchmarks/serve.py"
+    ]
+  ]
+}
