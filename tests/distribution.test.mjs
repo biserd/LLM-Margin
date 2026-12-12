@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync, mkdtempSync, writeFileSync, rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+const path = f=>fileURLToPath(new URL("../"+f, import.meta.url));
+const run = (f,args,env={})=>spawnSync(process.execPath,[path(f),...args],{encoding:"utf8",env:{...process.env,...env}});
+test("n8n example, branching and invalid inputs",()=>{
+  const flow = JSON.parse(readFileSync(path("distribution/n8n-bill-audit.json"),"utf8"));
+  const [,set,code,branch] = flow.nodes;
+  const sample=JSON.parse(set.parameters.jsonOutput);
+  assert.equal(flow.active,false);
+  assert.equal(branch.parameters.conditions.conditions[0].leftValue,"={{ $json.overBudget }}");
+  assert.ok(!flow.nodes.some(n=>n.credentials || n.type.includes("httpRequest")));
+  const calc = new Function("$input",code.parameters.jsCode);
+  const execute = json=>calc({all:()=>[{json}]})[0].json;
+  const r=execute(sample);
+  assert.deepEqual([r.netUSD,r.failedUSD,r.repeatedIdUSD,r.overBudget,r.budgetDifferenceUSD],[1240,80,20,true,40]);
+  assert.equal(execute({...sample,budget:1240}).overBudget,false);
+  assert.throws(()=>execute({...sample,charges:[{cost:1,currency:"CAD"}]}));
+  assert.throws(()=>execute({...sample,charges:{has_more:true,data:[{cost:1}]}}));
+});
+test("CI budget check passes, blocks, protects logs and rejects outside paths",t=>{
+  const root=mkdtempSync(join(tmpdir(),"llm-margin-test-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  writeFileSync(join(root,"bill.csv"),"model,cost_usd\\nprivate,9.25".replace("\\n","\n"));
+  const out=join(root,"out");
+  const check=(budget,bill="bill.csv")=>run("distribution/budget.mjs",[],{GITHUB_WORKSPACE:root,GITHUB_OUTPUT:out,INPUT_BILL:bill,INPUT_BUDGET:budget});
+  const r=check("9.25");
+  assert.equal(r.status,0);
+  assert.doesNotMatch(r.stdout+r.stderr,/private|9\.25/);
+  assert.equal(check("9").status,2);
+  assert.equal(check("abc").status,1);
+  assert.equal(check("12","../no").status,1);
+  assert.equal(readFileSync(out,"utf8"),"over_budget=false\nover_budget=true\n");
+});
+test("packaged CLI checks budgets on the bundled example",()=>{
+ const r=run(".seo-work/bill-package/bin.mjs",["--sample","--budget","999","--fail-over-budget","--json"]);
+ assert.equal(r.status,2);assert.equal(JSON.parse(r.stdout).netUSD,1240);
+});

@@ -1,0 +1,136 @@
+{
+  "name": "Audit AI charges and flag budget overruns",
+  "nodes": [
+    {
+      "id": "881a37aa-3591-44d6-9983-7b681268b8a0",
+      "name": "Run sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "881a37aa-3591-44d6-9983-7b681268b8a1",
+      "name": "Set charges and budget",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"budget\": 1200,\n  \"charges\": [\n    {\n      \"date\": \"2026-11-01\",\n      \"model\": \"Atlas Large\",\n      \"cost_usd\": \"470\",\n      \"status\": \"success\",\n      \"request_id\": \"sample-a\",\n      \"input_tokens\": \"22000000\",\n      \"output_tokens\": \"9000000\"\n    },\n    {\n      \"date\": \"2026-11-01\",\n      \"model\": \"Atlas Mini\",\n      \"cost_usd\": \"210\",\n      \"status\": \"success\",\n      \"request_id\": \"sample-b\",\n      \"input_tokens\": \"48000000\",\n      \"output_tokens\": \"25000000\"\n    },\n    {\n      \"date\": \"2026-11-02\",\n      \"model\": \"Atlas Large\",\n      \"cost_usd\": \"200\",\n      \"status\": \"success\",\n      \"request_id\": \"sample-c\",\n      \"input_tokens\": \"25000000\",\n      \"output_tokens\": \"3500000\"\n    },\n    {\n      \"date\": \"2026-11-03\",\n      \"model\": \"Atlas Large\",\n      \"cost_usd\": \"80\",\n      \"status\": \"timeout\",\n      \"request_id\": \"sample-d\",\n      \"input_tokens\": \"12000000\",\n      \"output_tokens\": \"90000\"\n    },\n    {\n      \"date\": \"2026-11-03\",\n      \"model\": \"Atlas Mini\",\n      \"cost_usd\": \"160\",\n      \"status\": \"success\",\n      \"request_id\": \"sample-e\",\n      \"input_tokens\": \"23000000\",\n      \"output_tokens\": \"16500000\"\n    },\n    {\n      \"date\": \"2026-11-04\",\n      \"model\": \"Vector Embed\",\n      \"cost_usd\": \"140\",\n      \"status\": \"success\",\n      \"request_id\": \"sample-f\",\n      \"input_tokens\": \"60000000\",\n      \"output_tokens\": \"0\"\n    },\n    {\n      \"date\": \"2026-11-04\",\n      \"model\": \"Vector Embed\",\n      \"cost_usd\": \"20\",\n      \"status\": \"success\",\n      \"request_id\": \"sample-f\",\n      \"input_tokens\": \"9000000\",\n      \"output_tokens\": \"0\"\n    },\n    {\n      \"date\": \"2026-11-04\",\n      \"model\": \"Credit\",\n      \"cost_usd\": \"-40\",\n      \"status\": \"\",\n      \"request_id\": \"\",\n      \"input_tokens\": \"\",\n      \"output_tokens\": \"\"\n    }\n  ]\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "881a37aa-3591-44d6-9983-7b681268b8a2",
+      "name": "Audit USD charges",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "/*!\n * LLM Margin AI bill analyzer • https://llmmargin.com/\n * MIT License\n * Copyright (c) 2026 LLM Margin\n *\n * Permission is hereby granted, free of charge, to any person obtaining a copy\n * of this software and associated documentation files (the \"Software\"), to deal\n * in the Software without restriction, including without limitation the rights\n * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n * copies of the Software, and to permit persons to whom the Software is\n * furnished to do so, subject to the following conditions:\n *\n * The above copyright notice and this permission notice shall be included in all\n * copies or substantial portions of the Software.\n *\n * THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\n * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\n * SOFTWARE.\n */\n\n// Single dependency-free module for both browser and Node. Node 22+ usage:\n// node bill-audit.mjs analyze bill.csv --budget 500 --compare previous.csv --json\n// No prompts, raw request IDs, user names or file paths are included in a report.\nconst MAX_BYTES = 10_000_000;\nconst MAX_ROWS = 100000;\nconst bad = message => { throw new Error(message); };\nconst keyOf = k => k.trim().toLowerCase().replace(/[^a-z0-9]+/g, \"_\").replace(/_+$/g, \"\");\nconst has = v => v !== null && v !== undefined && v !== \"\";\nconst first = (...items) => items.find(has);\n\nfunction parseCSV(str) {\n  let row = [], field = \"\", quoted = false, ended = false, keys;\n  const rows = [];\n  for (let i = 0; i <= str.length; i++) {\n    const c = str[i] ?? \"\\n\";\n    if (quoted) {\n      if (c !== '\"') field += c;\n      else if (str[i+1] === '\"') { field += '\"'; i++; }\n      else { quoted = false; ended = true; }\n      continue;\n    }\n    if (c === \",\" || c === \"\\n\" || c === \"\\r\") {\n      row.push(field.trim());\n      if (row.length > 256) bad(\"Too many columns. Export only the columns you need.\");\n      field = \"\"; ended = false;\n      if (c === \",\") continue;\n      if (row.some(Boolean)) {\n        if (!keys) {\n          keys = row.map(keyOf);\n          if (new Set(keys).size !== keys.length) bad(\"Duplicate CSV headings. Give each column a unique name.\");\n        } else {\n          if (row.length !== keys.length) bad(\"Column count differs on data row \" + (rows.length+1) + \".\");\n          rows.push(Object.fromEntries(keys.map((k,j) => [k,row[j]])));\n          if (rows.length > MAX_ROWS) bad(\"Use up to 100,000 rows per file.\");\n        }\n      }\n      row = [];\n    } else if (c === '\"' && !field && !ended) quoted = true;\n    else if (ended || c === '\"') bad(\"Check CSV quotes and delimiters. Use commas between fields.\");\n    else field += c;\n  }\n  if (quoted) bad(\"A CSV quote was left open.\");\n  return rows;\n}\n\nfunction decode(text) {\n  if (typeof text !== \"string\" || Buffer.byteLength(text, \"utf8\") > MAX_BYTES)\n    bad(\"Choose a CSV or JSON file up to 10 MB.\");\n  const s = text.trim();\n  if (!s || s.includes(\"\\0\") || s.includes(\"\\uFFFD\")) bad(\"Use a nonempty UTF-8 CSV or JSON file.\");\n  if (!/^[{[]/.test(s)) return { rows:parseCSV(s), format:\"USD CSV\" };\n  let obj;\n  try { obj = JSON.parse(s); } catch { bad(\"Invalid JSON. Export a JSON array or a complete cost report.\"); }\n  const arr = Array.isArray(obj) ? obj : obj?.data ?? [obj];\n  if (!Array.isArray(arr)) bad(\"Expected an array of cost records.\");\n  const rows = [];\n  let format;\n  for (const entry of arr) {\n    if (!entry || typeof entry !== \"object\" || Array.isArray(entry)) bad(\"Invalid JSON record.\");\n    const bucket = Array.isArray(entry.results);\n    const type = bucket ? entry.starting_at ? \"Claude Cost Report (cents)\" : \"OpenAI Costs\" : \"USD JSON\";\n    if (format && format !== type) bad(\"Use one format per file.\");\n    format = type;\n    for (const r of bucket ? entry.results : [entry]) {\n      if (!r || typeof r !== \"object\" || Array.isArray(r)) bad(\"Invalid cost record.\");\n      if (type === \"OpenAI Costs\") {\n        if (!has(r.amount?.value) || !r.amount.currency) bad(\"Use an OpenAI Costs report with amount.value and currency, not token usage.\");\n        rows.push({cost_usd:r.amount.value, currency:r.amount.currency, model:r.model || r.line_item, date:entry.start_time});\n      } else if (bucket) {\n        if (typeof r.amount !== \"string\" || !r.currency || !entry.ending_at) bad(\"Expected legacy Claude Cost Report amounts in cents.\");\n        rows.push({cost_cents:r.amount, currency:r.currency, model:r.model || r.cost_type, date:entry.starting_at});\n      } else {\n        const kv = Object.entries(r).map(([k,v])=>[keyOf(k),v]);\n        const flat = Object.fromEntries(kv);\n        if (Object.keys(flat).length !== kv.length) bad(\"Ambiguous JSON keys.\");\n        if (r.usage && typeof r.usage === \"object\") {\n          flat.cost_usd ??= r.usage.cost;\n          flat.input_tokens ??= r.usage.prompt_tokens;\n          flat.output_tokens ??= r.usage.completion_tokens;\n        }\n        rows.push(flat);\n      }\n      if (rows.length > MAX_ROWS) bad(\"Use up to 100,000 rows per file.\");\n    }\n  }\n  return {rows,format,partial:!!(obj.has_more || obj.next_page || obj.next_page_id)};\n}\n\nfunction numeric(v, position, field) {\n  const raw = String(v ?? \"\").trim().replace(/^\\$/,\"\");\n  if (!(typeof v === \"number\" || typeof v === \"string\") ||\n      !/^[+-]?(?:\\d{1,3}(?:,\\d{3})+|\\d+|\\.\\d+)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$/.test(raw) ||\n      (raw.startsWith(\".\") && raw.split(\".\").length > 2))\n    bad(\"Check \" + field + \" on data row \" + position + \". Use plain numbers with a decimal point.\");\n  const n = Number(raw.replaceAll(\",\",\"\"));\n  if (!Number.isFinite(n) || Math.abs(n)>1e12) bad(\"Out-of-range \" + field + \" on row \" + position + \".\");\n  return n;\n}\n\nfunction dayOf(v) {\n  if (!has(v)) return null;\n  if (typeof v === \"number\" || /^\\d{10}(?:\\d{3})?$/.test(String(v))) {\n    const date = new Date(Number(v)*(Number(v)<1e12?1000:1));\n    return Number.isFinite(date.getTime()) ? date.toISOString().slice(0,10) : null;\n  }\n  const s = String(v);\n  if (!/^\\d{4}-\\d\\d-\\d\\d(?:$|[T ])/.test(s)) return null;\n  const date = new Date(s.slice(0,10)+\"T00:00:00Z\");\n  return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10)===s.slice(0,10) ? s.slice(0,10) : null;\n}\nconst round = x => Number(x.toFixed(10));\nconst money = x => x!==0 && Math.abs(x)<.005 ? (x<0?\"-\":\"\")+\"<$0.01\" :\n  x.toLocaleString(\"en-US\",{style:\"currency\",currency:\"USD\"});\nconst add = (map,key,n) => map.set(key,(map.get(key)||0)+n);\n\nfunction analyze(text, {budget}={}) {\n  const {rows,format,partial} = decode(text);\n  if (!rows.length) bad(\"No charge rows found. Include a cost_usd column or a supported cost report.\");\n  if (budget !== undefined && (!Number.isFinite(budget) || budget<0)) bad(\"Use a nonnegative USD budget.\");\n  if (partial && budget !== undefined) bad(\"This has more pages. Use the complete for a budget check.\");\n  const groups = new Map(), days = new Map(), seen = new Set();\n  let charges=0, credits=0, failed=0, statusRows=0, failureRows=0, repeated=0, repeatRows=0;\n  let tokenRows=0, inputTokens=0, outputTokens=0, dates=0, labeled=0;\n  for (const [index,row] of rows.entries()) {\n    const i = index+1;\n    if (has(row.currency) && String(row.currency).trim().toUpperCase()!==\"USD\") bad(\"Only USD is supported. Check row \"+i+\".\");\n    const priceKeys = [\"cost_usd\",\"usd_cost\",\"total_cost_usd\",\"cost\",\"total_cost\",\"spend\",\"cost_cents\"].filter(k=>has(row[k]));\n    if (priceKeys.length!==1) bad(\"Row \"+i+\" needs exactly one charge field. Use cost_usd, cost, total_cost, spend or cost_cents. Token counts alone cannot establish billed cost.\");\n    const price = priceKeys[0];\n    const amount = numeric(row[price],i,price)/(price===\"cost_cents\"?100:1);\n    if (amount<0) { credits-=amount; continue; }\n    charges+=amount;\n    const model = first(row.model,row.model_name,row.line_item);\n    if (has(model) && typeof model!==\"string\") bad(\"Invalid model label on row \"+i+\".\");\n    const name = model?.replace(/[\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]/g,\" \").trim();\n    if (name) labeled++;\n    add(groups,name||\"Unattributed\",amount);\n    const date = dayOf(first(row.date,row.timestamp,row.start_time,row.starttime,row.created_at));\n    if (date) {dates++; add(days,date,amount);}\n    const rawId=first(row.request_id,row.generation_id);\n    const id=Number.isSafeInteger(rawId)?String(rawId):rawId;\n    if (typeof id === \"string\" && id.trim()) {\n      if (seen.has(id)) {repeated+=amount;repeatRows++;}\n      seen.add(id);\n    }\n    const status = String(first(row.status,row.status_code,row.response_status)??\"\").toLowerCase().trim();\n    if (/^(failed|failure|error|timeout|timed_out|[45]\\d\\d)$/.test(status)) {\n      failureRows++; statusRows++; failed+=amount;\n    } else if (/^(ok|success|succeeded|completed|2\\d\\d)$/.test(status)) statusRows++;\n    const a=first(row.input_tokens,row.prompt_tokens), b=first(row.output_tokens,row.completion_tokens);\n    if (has(a) && has(b)) {\n      const count=[numeric(a,i,\"input tokens\"),numeric(b,i,\"output tokens\")];\n      if (count.some(v=>v<0 || !Number.isSafeInteger(v))) bad(\"Token counts must be nonnegative whole numbers on row \"+i+\".\");\n      inputTokens+=count[0];outputTokens+=count[1];tokenRows++;\n    }\n  }\n  const sorted = [...groups].sort((a,b)=>b[1]-a[1]);\n  const byModel=sorted.map(([name,usd])=>({name,usd:round(usd),share:charges?round(usd/charges):0}));\n  const peak=[...days].sort((a,b)=>b[1]-a[1])[0];\n  const findings=[];\n  if (partial) findings.push(\"This report has another page. Totals only cover the supplied rows.\");\n  if (repeatRows) findings.push(money(repeated)+\" appears on \"+repeatRows+\" later \"+(repeatRows===1?\"row\":\"rows\")+\" with repeated request IDs. Check for duplicate exports or split charges. All rows remain counted.\");\n  if (failureRows) findings.push(money(failed)+\" appears on \"+failureRows+\" failed or timed-out \"+(failureRows===1?\"row.\":\"rows.\")+\" Inspect retry limits and error codes before changing providers.\");\n  if (byModel.length && labeled && charges>0 && sorted[0][0]!==\"Unattributed\") findings.push(\"The largest model or line item accounts for \"+(100*byModel[0].share).toFixed(1)+\"% of charges. Reducing that item by 20% would lower the bill by \"+money(byModel[0].usd*.2)+\" if everything else stayed constant.\");\n  if (days.size>1 && peak[1]>0) findings.push(\"Highest observed day was \"+peak[0]+\" at \"+money(peak[1])+\". Compare traffic and release history for that date.\");\n  if (!labeled) findings.push(\"No model breakdown. Export costs grouped by model or line item to locate the biggest expense.\");\n  if (!findings.length) findings.push(\"No flagged spend in the supplied fields. Check coverage before drawing conclusions.\");\n  return {format,rows:rows.length,partial:!!partial,chargesUSD:round(charges),creditsUSD:round(credits),netUSD:round(charges-credits),\n    budgetDifferenceUSD:budget===undefined?null:round(charges-credits-budget),byModel,\n    coverage:{statusRows,tokenRows,datedRows:dates,labeledRows:labeled},inputTokens,outputTokens,\n    failedUSD:round(failed),failureRows,repeatedIdUSD:round(repeated),repeatRows,\n    byDay:[...days].sort().map(([date,usd])=>({date,usd:round(usd)})),findings};\n}\n\nfunction compare(current, prior) {\n  if (current.partial || prior.partial) bad(\"Use complete exports for both periods.\");\n  return {previousUSD:prior.netUSD,changeUSD:round(current.netUSD-prior.netUSD),\n    percent:prior.netUSD>0?round(100*(current.netUSD-prior.netUSD)/prior.netUSD):null};\n}\n\n\nconst items = $input.all();\nif (items.length !== 1) throw new Error(\"Provide one object with a budget and all charges.\");\nconst { budget, charges } = items[0].json;\nif (typeof budget !== \"number\") throw new Error(\"Set a numeric USD budget.\");\nconst result = analyze(JSON.stringify(charges), { budget });\nreturn [{ json: { ...result, overBudget: result.budgetDifferenceUSD > 0 } }];"
+      }
+    },
+    {
+      "id": "881a37aa-3591-44d6-9983-7b681268b8a3",
+      "name": "Over budget",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        710,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "80d2923c-0aa2-4684-88b8-67f802a5289c",
+              "leftValue": "={{ $json.overBudget }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "881a37aa-3591-44d6-9983-7b681268b8a4",
+      "name": "Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -30,
+        -265
+      ],
+      "parameters": {
+        "width": 970,
+        "height": 220,
+        "content": "## Audit a complete AI bill\nRun the synthetic sample. Expect $1,240 after credits, $40 over budget. Replace the sample with one numeric USD budget and an array of charge records. Include cost_usd and optional model, request_id, date and status.\n\nAttach your own alert to the true branch. This workflow sends nothing externally. n8n may retain inputs and results in execution history. Remove credentials, prompts and private fields first. [Formats and limits](https://github.com/biserd/LLM-Margin/blob/main/docs/bill-audit.md)"
+      }
+    }
+  ],
+  "connections": {
+    "Run sample": {
+      "main": [
+        [
+          {
+            "node": "Set charges and budget",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set charges and budget": {
+      "main": [
+        [
+          {
+            "node": "Audit USD charges",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit USD charges": {
+      "main": [
+        [
+          {
+            "node": "Over budget",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "active": false
+}

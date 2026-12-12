@@ -1,0 +1,38 @@
+name: Bill audit sample
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'artifacts/tokencalc/public/bill-audit.mjs'
+      - 'artifacts/tokencalc/public/sample-bill.csv'
+      - 'distribution/**'
+      - 'action.yml'
+      - 'tests/bill-audit.test.mjs'
+      - 'tests/distribution.test.mjs'
+      - '.github/workflows/bill-audit.yml'
+
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Reproduce and test the analyzer and n8n template
+        run: |
+          node distribution/build.mjs
+          git diff --exit-code -- distribution/n8n-bill-audit.json
+          node --test tests/bill-audit.test.mjs tests/distribution.test.mjs
+          python benchmarks/invoice-v1/verify.py
+      - name: Verify a sample at the exact budget limit
+        uses: ./
+        with:
+          bill: artifacts/tokencalc/public/sample-bill.csv
+          budget: '1240'

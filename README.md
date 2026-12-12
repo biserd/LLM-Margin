@@ -1,5 +1,13 @@
 # LLM Margin
 
+[Install the CLI, run a GitHub budget check or import the n8n workflow](distribution/README.md) · [Download the release](https://github.com/biserd/LLM-Margin/releases/tag/bill-audit-v1.0.0)
+
+Try a synthetic $1,240 bill with Node 22 or later.
+
+```sh
+npx --yes --package=https://github.com/biserd/LLM-Margin/releases/download/bill-audit-v1.0.0/llm-margin-1.0.0.tgz llm-margin --sample
+```
+
 [Run a free AI bill audit](https://llmmargin.com/) or [download the MIT CLI](https://llmmargin.com/bill-audit.mjs). Analyze a CSV or JSON export locally, compare periods, test a budget and review possible repeated or failed charges. [Supported formats, privacy and commands](docs/bill-audit.md).
 
 [Read the Qwen and SmolLM2 invoice benchmarks](https://llmmargin.com/benchmarks) or [reproduce both tests](benchmarks/invoice-v1/README.md) with pinned model revisions, checksums, prompts, per-request answers and timings.

@@ -1,0 +1,18 @@
+name: LLM Margin bill budget
+description: Fail when a local, complete USD cost export exceeds its budget. No network calls or report uploads.
+inputs:
+  bill:
+    description: Relative path within the workspace, supplied by a trusted step
+    required: true
+  budget:
+    description: Nonnegative USD budget for the complete reporting period
+    required: true
+outputs:
+  over_budget:
+    description: "true if net spend exceeds the limit, otherwise false"
+runs:
+  using: node24
+  main: distribution/budget.mjs
+branding:
+  icon: bar-chart-2
+  color: blue
