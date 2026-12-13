@@ -1,0 +1,90 @@
+{
+  "query": "ai cost tracking",
+  "date": "2026-12-13",
+  "title": "AI cost tracking by feature when your app uses APIs and GPUs",
+  "seoTitle": "AI Cost Tracking by Feature With CSV and SQL | LLM Margin",
+  "description": "Reconcile model API and GPU bills with a six-row CSV and a SQL check. Find missing charges, separate idle capacity and calculate cost per completed task.",
+  "intro": "Two invoices say you spent $1,200. Your team can trace $1,080 to product features. Before you spread the other $120 across customers, find out which dollars paid for idle hardware, which lack a feature label and which never made it into your export.",
+  "sections": [
+    {
+      "title": "Start with one closed billing period",
+      "paragraphs": [
+        "Suppose your support app drafts replies and writes case summaries. In this example, the model API invoice is $840 and the GPU rental invoice is $360. Both cover November in US dollars, with no taxes or credits. The amounts are illustrative.",
+        "Use the invoice total as a check. Adding it to the usage rows would count the same spend twice. Match the billing account, currency and period for each invoice before you combine costs. If a bill includes credits, include them once as negative amounts on the same basis.",
+        "For each paid call, record the feature, a unique attempt ID and a task ID that stays the same across retries. Keep customer names and prompt text out of this file. If a provider only reports totals by project, map each dedicated project to its feature. Leave shared usage unassigned until you have a defensible way to split it."
+      ]
+    },
+    {
+      "title": "Try the six-row example",
+      "paragraphs": [
+        "Here the team rented one GPU for 600 hours at an assumed $0.60 an hour. Its job log shows 300 hours drafting replies and 200 hours summarizing cases, with no overlapping jobs. The remaining 100 hours cost $60 even though no job ran. The API export also contains $40 of real charges with no feature label.",
+        "Save the text below as costs.csv and open it in the free AI bill audit. The audit runs in your browser and should show $1,180 across six rows. It groups charges by model. Use the feature column in a spreadsheet or the SQL below to see which part of the app used each model."
+      ],
+      "code": "invoice,model,feature,cost_usd\napi-nov,Hosted model,Replies,480\napi-nov,Hosted model,Summaries,300\napi-nov,Hosted model,Unassigned,40\ngpu-nov,Local model,Replies,180\ngpu-nov,Local model,Summaries,120\ngpu-nov,Local model,Idle,60"
+    },
+    {
+      "title": "Find the missing $20 before allocating it",
+      "paragraphs": [
+        "In a spreadsheet, make a pivot table with invoice as rows, feature as columns and the sum of cost_usd as values. Compare each row total with its invoice. A single grand total can hide a missing charge at one provider and a duplicate at another.",
+        "For a repeatable check, import the CSV into SQLite as a table named costs, using the first row as column names. Run this query against the example. An invoice with a blank billed amount means the export contains an invoice ID missing from your list of bills."
+      ],
+      "code": "WITH bills(invoice, billed) AS (\n  VALUES ('api-nov', 840), ('gpu-nov', 360)\n), usage_totals AS (\n  SELECT invoice, SUM(cost_usd) AS recorded\n  FROM costs GROUP BY invoice\n)\nSELECT b.invoice, b.billed,\n       COALESCE(u.recorded, 0) AS recorded,\n       b.billed - COALESCE(u.recorded, 0) AS gap\nFROM bills b\nLEFT JOIN usage_totals u USING (invoice)\nUNION ALL\nSELECT u.invoice, NULL, u.recorded, NULL\nFROM usage_totals u\nLEFT JOIN bills b USING (invoice)\nWHERE b.invoice IS NULL\nORDER BY 1;"
+    },
+    {
+      "title": "Read the result and decide what to fix",
+      "paragraphs": [
+        "The API row shows $840 billed, $820 recorded and a $20 gap. The GPU row shows $360 billed and $360 recorded. The $40 of unassigned API spend is already in the $820. Giving it a label will improve attribution, but the $20 gap will remain.",
+        "Check the API export for a missing project, an incomplete last day or a second page of results. If the gap is negative, look for a duplicate import or a credit missing from the export. Keep the difference visible until you can trace it.",
+        "You can now explain the full $120 outside the feature totals. The infrastructure team can investigate the $60 of idle time. The application team can trace the $40 with no label. Whoever pulled the API export can investigate the remaining $20."
+      ]
+    },
+    {
+      "title": "Compare the cost of a finished reply and a summary",
+      "paragraphs": [
+        "Replies cost $480 in API calls plus $180 in GPU time. At 10,000 completed replies, that works out to 6.6 cents each. Summaries cost $300 plus $120. At 4,000 completed summaries, each costs 10.5 cents. The smaller line item costs more per result.",
+        "Count each completed task once and include all its paid attempts in the cost. These figures cover the $1,080 traced directly to features. Keep idle, unassigned and missing costs visible alongside them.",
+        "Next month, compare completed tasks, paid attempts per task and direct cost per task for each feature. If cost per reply rises while attempts per reply stay flat, look at the model mix, output length and GPU time per reply before changing your retry policy."
+      ]
+    }
+  ],
+  "faq": [
+    [
+      "Can I track AI costs without storing prompts?",
+      "Yes. Use opaque task and attempt IDs, a feature label, timestamps, the model and the billed amount. If you only have token counts, keep the estimate separate until you can compare it with a bill."
+    ],
+    [
+      "How should I divide a shared GPU between features?",
+      "Use non-overlapping job time when one job occupies the GPU at a time. For concurrent jobs, adding their wall-clock hours can overstate usage. Choose a measured share of capacity for each time interval, document the rule and keep any unused capacity separate."
+    ],
+    [
+      "What if a request ID appears twice?",
+      "Check the provider\u2019s charge records. Two rows may describe different billable items on the same request, or the same row may have been imported twice. Remove a row only after you confirm the duplicate."
+    ]
+  ],
+  "links": [
+    [
+      "Try the free AI bill audit with costs.csv",
+      "/"
+    ],
+    [
+      "Calculate AI agent cost per task",
+      "/blog/ai-agent-cost-per-task"
+    ],
+    [
+      "Plan monthly limits for each feature",
+      "/blog/llm-budget-management"
+    ],
+    [
+      "FinOps Foundation guide to AI cost and usage tracking",
+      "https://www.finops.org/wg/how-to-build-a-generative-ai-cost-and-usage-tracker/"
+    ],
+    [
+      "FinOps Foundation guidance on shared cost allocation",
+      "https://www.finops.org/framework/capabilities/allocation/"
+    ],
+    [
+      "FOCUS invoice reconciliation example",
+      "https://focus.finops.org/docs/use-cases/v1-5/verify-accuracy-of-provider-invoices-aka-invoice-reconciliation/"
+    ]
+  ]
+}
