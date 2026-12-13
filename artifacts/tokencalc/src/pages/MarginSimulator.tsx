@@ -53,12 +53,12 @@ function getInterpretation(marginPct: number, model: ModelPrice | null, inputTok
     return "At current pricing and usage, you lose money on every user. You need to either raise prices, reduce calls per user, or switch to a cheaper model.";
   }
   if (marginPct < 50) {
-    return `Your margins are below software norms (70–80%). Consider reducing input tokens or calls per day, or switching to a cheaper model to improve margins.`;
+    return "Check the monthly price per user first. Then try fewer calls per day and see how much that changes the margin.";
   }
   if (marginPct < 70) {
-    return "Decent, but below the 70% software benchmark. You have room to grow before this becomes a problem.";
+    return "Your margin is below the chart’s 70% reference line. Try changing the price per user while keeping usage fixed.";
   }
-  return "Healthy margins. Your AI costs are under control at current scale.";
+  return "Your margin is at least 70% at this usage level. Double the daily calls to see how much room you have for heavier use.";
 }
 
 export default function MarginSimulator() {
@@ -344,7 +344,7 @@ export default function MarginSimulator() {
               </button>
               {showPowerUser && (
                 <div className="px-6 pb-4 border-t">
-                  <p className="text-xs text-muted-foreground mt-3 mb-3">Research shows top 10% of AI SaaS users typically consume 3× average usage. Adjust based on your product.</p>
+                  <p className="text-xs text-muted-foreground mt-3 mb-3">This example assumes heavy users cost three times the base estimate. Adjust the share of users in each group to match your product.</p>
                   {Math.round(pctSum) !== 100 && (
                     <p className="text-xs text-destructive font-medium mb-2" data-testid="power-user-validation">
                       Percentages must sum to 100% (currently {pctSum.toFixed(0)}%)
@@ -382,7 +382,7 @@ export default function MarginSimulator() {
                 <p className="text-4xl font-bold" style={{ color: marginColor }} data-testid="value-gross-margin">
                   {formatPct(marginResult.grossMarginPct)}
                 </p>
-                <p className="text-xs text-muted-foreground mt-1">Software target: 70–80%. AI SaaS avg: 45–60%.</p>
+                <p className="text-xs text-muted-foreground mt-1">Share of revenue left after model spend and other per-user costs.</p>
               </div>
 
               {/* Card 2: MRR */}
@@ -488,7 +488,7 @@ export default function MarginSimulator() {
                       <td className="text-right font-semibold text-destructive">{formatUSD(powerUserResult.top10PctMonthlyBurden, 0)}</td>
                     </tr>
                     <tr className="border-t-2">
-                      <td className="py-1.5 font-semibold">Blended (real)</td>
+                      <td className="py-1.5 font-semibold">Blended estimate</td>
                       <td className="text-right font-semibold">100%</td>
                       <td className="text-right font-semibold">{formatUSD(powerUserResult.blendedCPAU, 4)}</td>
                       <td className="text-right font-semibold">{formatUSD(mau * powerUserResult.blendedCPAU, 0)}</td>
@@ -496,7 +496,7 @@ export default function MarginSimulator() {
                   </tbody>
                 </table>
                 <p className="text-xs text-muted-foreground mt-3">
-                  Your top {heavyPct}% of users cost {formatUSD(powerUserResult.top10PctMonthlyBurden, 0)} more per month than your flat CPAU estimate suggests. That's {powerUserResult.upliftVsFlatPct.toFixed(1)}% higher than if usage were uniform.
+                  Heavy users account for {formatUSD(powerUserResult.top10PctMonthlyBurden, 0)} per month. Across all groups, the change in cost per user from the base estimate is {powerUserResult.upliftVsFlatPct.toFixed(1)}%.
                 </p>
               </div>
             )}
@@ -523,12 +523,29 @@ export default function MarginSimulator() {
               </button>
             </div>
 
+            <section className="space-y-3 text-sm leading-relaxed text-muted-foreground" aria-labelledby="call-budget">
+              <h2 id="call-budget" className="text-lg font-semibold text-foreground">How many AI calls can a $20 plan cover at a 75% gross margin?</h2>
+              <p>
+                At one cent per call, you can include <strong className="text-foreground">350 calls per user per month</strong> if
+                other direct costs are $1.50 per user. A 75% margin leaves 25% of the $20 price for direct costs.
+                That gives you $5.00 in total, or $3.50 for the model after you subtract $1.50.
+              </p>
+              <p>
+                At 10 calls a day for 30 days, the model costs $3 per user. You keep $15.50 of each $20 payment
+                before fixed costs, a 77.5% gross margin. If fixed costs are $1,550 a month, you break even at 100 paying users.
+              </p>
+              <p>
+                At 20 calls a day, the model costs $6 and your margin falls to 62.5%. To keep a 75% margin at that usage,
+                divide the $7.50 in direct costs by 0.25. The monthly price would be $30.
+              </p>
+            </section>
+
             <DisclaimerFooter />
 
             <Testimonials />
 
             <SeoFooter
-              paragraph="LLM Margin is a free LLM margin calculator built for SaaS founders, indie hackers, and AI startup CTOs who need real answers about AI cost per user, gross margin, and breakeven MAU. Instead of spreadsheets and Reddit threads, plug your OpenAI, Anthropic, or open-source LLM pricing into the SaaS margin simulator and get cost-per-user, power-user risk, and monthly burn in one view. If you're pricing an AI product or defending margin to investors, this is the fastest way to stress-test the model."
+              paragraph="To set a limit for your own plan, multiply the monthly price by the share you can spend on direct costs. Subtract other costs per user and divide the remaining model budget by your average cost per call. Round down to whole calls. Count retries and follow-up calls when translating that limit into customer requests."
               links={[
                 { href: "/llm-pricing", anchor: "LLM API pricing table — all models" },
                 { href: "/cost-per-user", anchor: "LLM cost per user calculator" },
