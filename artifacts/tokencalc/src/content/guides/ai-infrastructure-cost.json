@@ -1,0 +1,82 @@
+{
+  "query": "ai infrastructure cost",
+  "title": "What does AI infrastructure cost when one GPU server goes offline?",
+  "seoTitle": "AI Infrastructure Cost for Inference | A Worked Budget",
+  "description": "Build a monthly AI infrastructure budget for rented GPU servers. Use the Python example to price spare capacity, storage, data transfer and staff time.",
+  "intro": "If your model must keep up during maintenance, include the cost of a spare server in your AI infrastructure budget. In this example, the spare adds $1,440 to a 30-day bill, bringing the monthly budget to $5,270 with setup spread over a year.",
+  "date": "2026-12-14",
+  "sections": [
+    {
+      "title": "Start with the busiest minute",
+      "paragraphs": [
+        "Imagine a support team that needs to classify up to 15 tickets a second. One rented GPU server can process eight tickets a second within the team's response time target. Each server holds a full copy of the model. All prices and speeds here are examples. Use your own load test and provider quote.",
+        "Two servers can handle 16 tickets a second. Take one offline for a driver update and the queue grows by seven tickets a second. After a minute at peak, 420 extra tickets are waiting. If the team can tolerate that delay, it may prefer the two-server budget.",
+        "To keep up during maintenance, the team runs three servers. This is often called N+1 capacity. N is the number you need at peak, rounded up. The extra server lets you lose one and still meet demand. All three can share traffic during normal operation."
+      ]
+    },
+    {
+      "title": "Build a 30-day budget from the quote",
+      "paragraphs": [
+        "Compute comes to $4,320. Each whole server costs $2 an hour for 720 hours, including its CPU and memory. Check whether the quote is per GPU or per server before multiplying by three.",
+        "Shared services add $200. The team rents 1,000 GB of storage at $0.10 per GB for the month, pays $0.08 per GB for 500 GB of billable outbound traffic and allows $60 for routing and logs. Check for bundled storage and transfer allowances before adding these lines.",
+        "Operations take eight hours at $75 an hour, or $600. That puts the recurring cost at $5,120. Add the full $1,800 setup fee and the first month costs $6,920. To compare monthly budgets, allocate the setup fee over 12 months at $150 per month instead.",
+        "The resulting budget is $5,270 per month. With two servers and the same shared costs, it would be $3,830. The decision is whether the team will pay $1,440 each month to keep up if a server goes offline."
+      ]
+    },
+    {
+      "title": "Find the traffic level that triggers the next server",
+      "paragraphs": [
+        "Run this example with Python 3. Set the safe rate to the number of tickets one server can finish per second while meeting your latency target. Keep the same model, prompt length and output limit in each test. The default spare count covers a single server failure. Set spare to zero to price a deployment that can wait for repairs.",
+        "At 16 tickets a second, three servers still cover a single failure. At 17, you need four. With all other costs fixed, the budget jumps to $6,710. A small increase in peak demand can matter more to this bill than a large increase during quiet hours."
+      ],
+      "code": "from math import ceil\n\ndef budget(peak, safe_rate=8, spare=1):\n    servers = ceil(peak / safe_rate) + spare\n    compute = servers * 30 * 24 * 2\n    shared = 1000 * 0.10 + 500 * 0.08 + 60\n    operations = 8 * 75\n    setup_per_month = 1800 / 12\n    monthly = compute + shared + operations + setup_per_month\n    return servers, monthly\n\nassert budget(15, spare=0) == (2, 3830)\nassert budget(15) == (3, 5270)\nassert budget(16) == (3, 5270)\nassert budget(17) == (4, 6710)\n\nfor peak in (15, 16, 17):\n    servers, cost = budget(peak)\n    print(f\"{peak} tickets/s, {servers} servers, ${cost:,.2f}/month\")"
+    },
+    {
+      "title": "Check what the extra $1,440 buys",
+      "paragraphs": [
+        "Replay a representative peak in staging, then take one replica out of service. Watch the queue, errors and the slowest responses as traffic moves to the remaining servers. Include the time it takes to detect the failure. The arithmetic assumes traffic shifts immediately.",
+        "If the work can wait, check how long it takes to drain the queue after the server returns. If a hosted API is an option, check that it can handle the same tickets and that you can send the data there. At a hypothetical $0.02 per overflow ticket, $1,440 pays for 72,000 tickets. Count any minimum commitment separately."
+      ]
+    }
+  ],
+  "faq": [
+    [
+      "Can I use this calculation if a model needs four GPUs?",
+      "Use the smallest complete group that can serve the model as one replica. If a replica needs four GPUs, three replicas require 12 GPUs. Measure the rate for a full replica and use its combined hourly price."
+    ],
+    [
+      "Does one spare server cover an outage in a whole availability zone?",
+      "Only if the remaining zones can handle the full peak and the services they depend on still work. With two of the three servers in the same zone, losing that zone leaves only eight tickets a second in this example."
+    ],
+    [
+      "What should I compare with an API bill?",
+      "Use the same workload, time window and quality target. Include API charges for every attempt and any extra review work. On the hosting side, include idle hours, setup and operations. Leave shared expenses that stay the same on both sides out of the difference."
+    ]
+  ],
+  "links": [
+    [
+      "Compare an API bill with self-hosted inference",
+      "/"
+    ],
+    [
+      "Measure throughput with a vLLM benchmark",
+      "/blog/vllm-benchmark"
+    ],
+    [
+      "Reconcile actual GPU and API charges",
+      "/blog/ai-cost-tracking"
+    ],
+    [
+      "AWS on capacity during an Availability Zone failure",
+      "https://aws.amazon.com/builders-library/static-stability-using-availability-zones/"
+    ],
+    [
+      "Amazon EC2 compute and data transfer pricing",
+      "https://aws.amazon.com/ec2/pricing/on-demand/"
+    ],
+    [
+      "Amazon EBS storage pricing",
+      "https://aws.amazon.com/ebs/pricing/"
+    ]
+  ]
+}
