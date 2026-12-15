@@ -3,7 +3,7 @@ import sqlite3
 import unittest
 
 from discover import browser, intent_overlap, plan
-from ledger import reserve
+from ledger import record, reserve, status
 from editorial import GUIDES, MAP, SITEMAP, assert_content, check_slot, updated_map
 from publish import decision, mergeable, review_checks
 from release import REPO, scope, validate_page
@@ -18,12 +18,63 @@ RESULTS = [f"https://docs{i}.example.org/guide" for i in range(4)]
 class Budget(unittest.TestCase):
     def setUp(self):
         self.db = sqlite3.connect(":memory:")
+        self.db.execute("PRAGMA foreign_keys=ON")
         self.db.row_factory = sqlite3.Row
         self.db.executescript((ROOT/"migrations/0005_seo_autopilot.sql").read_text())
+        self.db.executescript((ROOT/"migrations/0006_seo_receipts.sql").read_text())
         self.day = date(2027,1,4)
 
+    def execute(self, sql):
+        return self.db.execute(sql).fetchall()
+
     def get(self, day, term, kind="serp"):
-        return reserve(kind,[term],day=day,execute=lambda q:self.db.execute(q).fetchall())
+        return reserve(kind,[term],day=day,execute=self.execute)
+
+    def response(self, reservation, cost, task_id="provider-task"):
+        request = reservation["request"]
+        task = dict(status_code=20000, id=task_id, path=request["path"].strip("/").split("/"),
+                    data=request["data"][0], cost=cost, result=[{"items":[]}])
+        return dict(status_code=20000, cost=cost, tasks=[task])
+
+    def test_history_and_settled_cost_are_counted_once(self):
+        self.db.execute("INSERT INTO seo_receipts VALUES(?,?,'serp',NULL,134000)", ("a"*64,str(self.day)))
+        current = self.get(self.day, "cost")
+        self.assertEqual(status(self.day,self.execute)["remaining_usd"],9.846)
+        reply = self.response(current,0.006)
+        record(reply,current["receipt"],day=self.day,execute=self.execute)
+        self.assertEqual(status(self.day,self.execute)["actual_usd"],0.14)
+        self.assertEqual(status(self.day,self.execute)["remaining_usd"],9.86)
+        with self.assertRaises(ValueError):
+            record(reply,current["receipt"],day=self.day,execute=self.execute)
+        with self.assertRaises(RuntimeError):
+            self.get(self.day, "cost")
+        other = self.get(self.day, "price")
+        with self.assertRaises(ValueError):
+            record(self.response(other,0.006),other["receipt"],day=self.day,execute=self.execute)
+        self.assertEqual(status(self.day,self.execute)["remaining_usd"],9.84)
+
+    def test_unconfirmed_or_mismatched_charge_keeps_full_reservation(self):
+        current = self.get(self.day,"cost","overview")
+        error = self.response(current,0)
+        error["tasks"][0]["status_code"] = 40101
+        for reply in (error, {}, self.response(current,0.100001), self.response(current,0.0000001)):
+            with self.assertRaises(ValueError):
+                record(reply,current["receipt"],day=self.day,execute=self.execute)
+        reply = self.response(current,0.012)
+        with self.assertRaises(ValueError):
+            record(reply,"b"*64,day=self.day,execute=self.execute)
+        self.assertEqual(status(self.day,self.execute)["remaining_usd"],9.90)
+        record(reply,current["receipt"],day=self.day,execute=self.execute)
+        self.assertEqual(status(self.day,self.execute)["remaining_usd"],9.988)
+        with self.assertRaises(RuntimeError):
+            self.get(self.day,"extra","overview")
+
+    def test_one_micro_over_the_cap_blocks_and_new_month_resets(self):
+        self.db.execute("INSERT INTO seo_receipts VALUES(?,?,'serp',NULL,9980001)", ("b"*64,str(self.day)))
+        with self.assertRaises(RuntimeError):
+            self.get(self.day,"next")
+        self.assertEqual(status(self.day,self.execute)["remaining_cents"],1)
+        self.assertEqual(status(date(2027,2,1),self.execute)["remaining_usd"],10)
 
     def test_hold_exact_limit_duplicate_rollover(self):
         with self.assertRaises(RuntimeError):
