@@ -4,7 +4,8 @@ import unittest
 
 from discover import browser, intent_overlap, plan
 from ledger import reserve
-from publish import decision, review_checks
+from editorial import GUIDES, MAP, SITEMAP, assert_content, check_slot, updated_map
+from publish import decision, mergeable, review_checks
 from release import REPO, scope, validate_page
 from seo_site import ORIGIN, ROOT
 
@@ -148,6 +149,67 @@ class Approval(unittest.TestCase):
         self.assertFalse(review_checks([dict(check, workflow="Other")]))
         self.assertFalse(review_checks([check,dict(preview,name="lint")]))
         self.assertFalse(review_checks([dict(check,bucket="pending")]))
+
+    def test_automatic_requires_registered_exact_head_base_and_two_green_checks(self):
+        item = dict(self.item,automatic=True,status="pending",base="base")
+        pr = dict(self.pr,merged=False,state="open",base=dict(self.pr["base"],sha="base"),
+                  user=dict(login="biserd"))
+        info = dict(headRefOid="abc",baseRefOid="base",mergeStateStatus="CLEAN",
+                    isDraft=False,reviewDecision="")
+        checks = [dict(name="check",workflow="Daily SEO",bucket="pass"),
+                  dict(name="Workers Builds: llm-margin",workflow="",bucket="pass")]
+        self.assertTrue(mergeable(item,pr,info,checks,"base"))
+        for other in (self.item,dict(item,automatic=False),dict(item,status="declined"),dict(item,sha="new")):
+            self.assertFalse(mergeable(other,pr,info,checks,"base"))
+        for patch in (dict(headRefOid="new"),dict(baseRefOid="old"),dict(mergeStateStatus="DIRTY"),
+                      dict(isDraft=True),dict(reviewDecision="CHANGES_REQUESTED")):
+            self.assertFalse(mergeable(item,pr,dict(info,**patch),checks,"base"))
+        for patch in (dict(user=dict(login="other")),dict(draft=True),dict(state="closed"),dict(auto_merge=True)):
+            self.assertFalse(mergeable(item,dict(pr,**patch),info,checks,"base"))
+        for bad in ([], checks[:1], checks[1:], [checks[0],dict(checks[1],bucket="pending")],
+                    checks + [dict(name="lint",bucket="fail")]):
+            self.assertFalse(mergeable(item,pr,info,bad,"base"))
+
+    def test_slots_and_measurement_lock(self):
+        item = dict(kind="title",url=URL,submitted=str(DAY),window=WINDOW)
+        check_slot(item,[dict(item,kind="new",url="other")])
+        with self.assertRaises(ValueError):
+            check_slot(item,[dict(item,kind="coverage",url="other")])
+        old = dict(item,submitted="2026-11-01",status="live",published=WINDOW[0])
+        with self.assertRaises(ValueError):
+            check_slot(item,[old])
+        check_slot(item,[dict(old,published="2026-11-12")])
+
+    def test_generated_files_must_match_and_pricing_is_protected(self):
+        item = dict(kind="new",query="future post",url=URL,submitted=str(DAY),volume=10,difficulty=None)
+        guide = GUIDES+"future-post.json"
+        before = {MAP:"query,intent,monthly_volume,difficulty,target_url,status,current_position,last_checked\n",
+                  SITEMAP:"<urlset>\n</urlset>\n"}
+        after = {MAP:updated_map(before[MAP],item,str(DAY)),
+                 SITEMAP:f"<urlset>\n  <url><loc>{URL}</loc></url>\n</urlset>\n",
+                 guide:'{"query":"future post","date":"2026-12-12"}'}
+        assert_content(item,list(after),before.get,after.get)
+        for path in (MAP,SITEMAP):
+            broken = {**after,path:after[path]+"unrelated"}
+            with self.assertRaises(ValueError):
+                assert_content(item,list(broken),before.get,broken.get)
+        for route, filename in [("/pricing","Pricing.tsx"),("/compare","QuoteBuilder.tsx"),
+                                ("/","Home.tsx"),("/account","AccountPage.tsx")]:
+            with self.assertRaises(ValueError):
+                assert_content(dict(item,kind="coverage",url=ORIGIN+route),
+                               ["artifacts/tokencalc/src/pages/"+filename],before.get,after.get)
+
+    def test_guide_update_preserves_slug_query_and_date(self):
+        guide = GUIDES+"future-post.json"
+        item = dict(kind="refresh",url=URL)
+        article = '{"date":"2026-12-01","query":"topic","title":"example"}'
+        before = {guide:article}
+        assert_content(item,[guide],before.get,{guide:article.replace("example","new title")}.get)
+        for other in (article.replace("01","02"),article.replace("topic","different")):
+            with self.assertRaises(ValueError):
+                assert_content(item,[guide],before.get,{guide:other}.get)
+        with self.assertRaises(ValueError):
+            assert_content(item,[GUIDES+"other.json"],before.get,before.get)
 
     def test_no_infrastructure_change(self):
         self.assertFalse(scope(["wrangler.jsonc"], self.item))

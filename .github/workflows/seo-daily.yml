@@ -49,6 +49,7 @@ jobs:
         run: |
           npm install --global pnpm@11.19.0
           pnpm install --frozen-lockfile
+          node --test scripts/seo/editorial-copy.test.cjs
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
           pnpm build
           node artifacts/tokencalc/scripts/verify-rendered-seo.mjs --dist

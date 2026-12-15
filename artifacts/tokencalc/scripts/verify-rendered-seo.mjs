@@ -9,6 +9,14 @@ const quote = "/ai-service-pricing-calculator";
 const guide = "/blog/how-to-price-ai-support-chatbot";
 import { GUIDE_ROUTES } from "./seo-routes.mjs";
 const routes = [...GUIDE_ROUTES, "/", "/benchmarks", quote, "/pricing", "/blog", guide, "/compare"];
+const flag = process.argv.indexOf("--expected-pages");
+const expectedPages = flag === -1 ? {} : JSON.parse(process.argv[flag + 1]);
+for (const [path, phrase] of Object.entries(expectedPages)) {
+  if (!/^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*)?$/.test(path) || typeof phrase !== "string" || !phrase.trim()) {
+    throw new Error("Invalid public page or empty expected text");
+  }
+  if (!routes.includes(path)) routes.push(path);
+}
 const navigation = [
   { path: "/pricing", link: 'nav a[href="/pricing"]' },
   { path: "/blog", link: 'footer a[href="/blog"]' },
@@ -87,6 +95,17 @@ async function inspect(browser, origin) {
     const source = await page.evaluate(readDocument, await response.text());
     sourceByRoute.set(path, source);
     verifyHead(path, "direct", await settledHead(page), source.head);
+    const phrase = expectedPages[path];
+    if (phrase) {
+      const visible = await page.evaluate((text) => {
+        const main = document.querySelector("main")?.innerText.replace(/\s+/g, " ") ?? "";
+        return document.title.includes(text) || main.includes(text);
+      }, phrase);
+      if (!visible) report.issues.push({
+        code: "rendered-content", mode: "direct", url: new URL(path, production).href,
+        expected: phrase, actual: ["Missing from title and visible main content"],
+      });
+    }
     return true;
   }
 
