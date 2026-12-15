@@ -1,6 +1,5 @@
-"""Prepare one evidence-backed proposal and open a review. Never merge."""
+"""Prepare and register one evidence-backed publication or manual review."""
 import argparse
-import csv
 from datetime import datetime
 import json
 import re
@@ -10,12 +9,10 @@ from zoneinfo import ZoneInfo
 
 import ledger
 from discover import key
+from editorial import GUIDES, MAP, SITEMAP, check_commit, check_slot, updated_map
 from seo_site import DIST, ORIGIN, ROOT, WORK, Page, read, write
 
 REPO = "biserd/LLM-Margin"
-GUIDES = "artifacts/tokencalc/src/content/guides/"
-MAP = "seo/keyword-map.csv"
-SITEMAP = "artifacts/tokencalc/public/sitemap.xml"
 
 
 def cmd(*args):
@@ -60,21 +57,9 @@ def prepare(item):
     target = ROOT/GUIDES/(item["url"].split("/")[-1]+".json")
     if key(guide["query"]) != key(item["query"]) or target.exists() or guide["date"] != today():
         raise ValueError("Mismatched guide or slug already exists")
-    with (ROOT/MAP).open(encoding="utf-8", newline="") as f:
-        reader = csv.DictReader(f)
-        rows = list(reader)
-        fields = reader.fieldnames
-    if any(row["target_url"] == item["url"] or
-           (key(row["query"]) == key(item["query"]) and row["target_url"]) for row in rows):
-        raise ValueError("Query or URL already mapped")
-    rows = [row for row in rows if key(row["query"]) != key(item["query"])]
-    rows.append(dict(query=item["query"], intent="informational", monthly_volume=item["volume"],
-                     difficulty=item["difficulty"], target_url=item["url"], status="live", last_checked=today()))
+    mapping = updated_map((ROOT/MAP).read_text(encoding="utf-8"), item, today())
     write(target, guide)
-    with (ROOT/MAP).open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fields, lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
+    (ROOT/MAP).write_text(mapping, encoding="utf-8", newline="\n")
     cmd("node", "artifacts/tokencalc/scripts/build-seo-files.mjs")
     print("Prepared", target, "on the review branch. Commit only this change for preview.")
 
@@ -118,14 +103,21 @@ def preview(item):
     route = item["url"][len(ORIGIN):]
     for command in ([which("pnpm") or "pnpm", "exec", "vite", "build", "--outDir", "dist/review"],
                     ["node","scripts/prerender.mjs","--review",route],
-                    ["node","scripts/verify-rendered-seo.mjs","--review",route]):
+                    ["node","scripts/verify-rendered-seo.mjs","--expected-pages",json.dumps({route:item["expected"]}),"--review",route]):
         subprocess.run(command, cwd=directory, check=True)
     metadata = built(item, DIST.parent/"review")
     write(WORK/"review-proof.json", dict(sha=cmd("git","rev-parse","HEAD"), metadata=metadata))
     print(metadata)
 
 
-def submit(item, proposal, number):
+def require_lease():
+    token = read(WORK/"lease.json")["token"]
+    if not re.fullmatch("[0-9a-f]{32}", token) or not ledger.d1(
+            f"SELECT 1 FROM seo_state WHERE name='lease' AND revision>unixepoch() AND payload='{token}'"):
+        raise ValueError("No active SEO run lease")
+
+
+def submit(item, proposal, number, automatic=False):
     branch = cmd("git","branch","--show-current")
     if not re.fullmatch(r"seo/editor-[a-z0-9-]+", branch) or cmd("git","status","--porcelain"):
         raise ValueError("Commit the proposal alone on a clean seo/editor- branch")
@@ -141,34 +133,43 @@ def submit(item, proposal, number):
         raise ValueError("Rendered verification required")
     rev, state = ledger.load()
     reviews = state.setdefault("reviews", [])
-    if any(r["url"] == item["url"] and r["status"] not in ("declined","live") for r in reviews):
-        raise ValueError("Already under review")
     sha = cmd("git","rev-parse","HEAD")
+    item.update(sha=sha, branch=branch, submitted=today(), base=cmd("git","rev-parse","origin/main"),
+                automatic=automatic)
+    check_slot(item, reviews)
+    if automatic:
+        require_lease()
+        check_commit(item)
+    notice = ("Eligible for automatic publication after successful checks on this exact revision."
+              if automatic else "Mark ready and manually merge to approve this revision. Close to decline.")
     if not number:
         body = (f"Proposed for {item['url']}\n\n{proposal['gap']}\n\n{proposal['change']}\n\n"
                 + "Search results reviewed\n\n" + "\n".join("- "+s for s in item["results"])
                 + "\n\nValidated in a separate preview with rendered SEO checks. The full production build runs in CI. "
-                "Mark ready and manually merge to approve this revision. Close to decline.")
+                + notice)
         (WORK/"review.md").write_text(body,encoding="utf-8")
         cmd("git","push","origin",f"HEAD:refs/heads/{branch}")
-        url = cmd("gh","pr","create","--draft","--repo",REPO,"--head",branch,"--base","main",
-                  "--title","Editorial review | "+item["query"],"--body-file",str(WORK/"review.md"))
+        title = ("SEO content | " if automatic else "Editorial review | ") + item["query"]
+        url = cmd("gh","pr","create",*(() if automatic else ("--draft",)),"--repo",REPO,
+                  "--head",branch,"--base","main","--title",title,"--body-file",str(WORK/"review.md"))
         print(url, flush=True)
         number = int(url.split("/")[-1])
     pr = pull(number)
     if (pr["state"] != "open" or pr["head"]["sha"] != sha or pr["head"]["ref"] != branch or
-            pr["head"]["repo"]["full_name"] != REPO or pr["base"]["ref"] != "main" or pr.get("auto_merge")):
+            pr["head"]["repo"]["full_name"] != REPO or pr["base"]["ref"] != "main" or pr.get("auto_merge")
+            or (automatic and (pr["draft"] or pr["user"]["login"] != "biserd" or pr["base"]["sha"] != item["base"]))):
         raise ValueError("Review identity mismatch")
-    item.update(pr=number, sha=sha, branch=branch, status="pending", submitted=today())
+    item.update(pr=number, status="pending")
     reviews.append(item)
     ledger.save(rev, state)
-    print("Awaiting editorial approval", number, sha)
+    print("Queued for automatic checks" if automatic else "Awaiting editorial approval", number, sha)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("action", choices=["prepare","preview","check","submit"])
     p.add_argument("--register",type=int,help="Recover an existing open review after interruption")
+    p.add_argument("--auto", action="store_true", help="Register copy-only changes for automatic merge after CI")
     args = p.parse_args()
     proposal = read(WORK/"proposal.json")
     item = select(read(WORK/"queue.json"), proposal)
@@ -181,4 +182,4 @@ if __name__ == "__main__":
     elif args.action == "check":
         print(built(item))
     else:
-        submit(item, proposal, args.register)
+        submit(item, proposal, args.register, args.auto)
