@@ -42,7 +42,10 @@ export default function CompareIndex() {
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl">
             Open a preset matchup to compare input and output token prices. Enter
-            the same usage for both models to estimate what each would cost per month.
+            the same usage for both models to estimate what each would cost per month.{" "}
+            <a href="#review-cost" className="text-primary underline underline-offset-4">
+              See when fewer manual corrections can justify a higher bill.
+            </a>
           </p>
           <a className="inline-block mt-3 text-primary underline underline-offset-4" href="/#from=compare">Compare API costs with self-hosting →</a>
         </div>
@@ -81,6 +84,33 @@ export default function CompareIndex() {
               </div>
             </section>
           ))}
+
+          <section id="review-cost" className="max-w-3xl scroll-mt-24 space-y-3 leading-relaxed">
+            <h2 className="text-xl font-bold">When is a model worth $40 more a month?</h2>
+            <p>
+              Suppose a team extracts invoice totals. With the default settings in a matchup,
+              1,000 people each make 5 calls a day for 20 days. That gives you 100,000 calls
+              a month. Say Model A costs $80 and Model B costs $120 for those calls.
+            </p>
+            <p>
+              If a reviewer takes two minutes to correct a total and their time costs $30 an
+              hour, each correction costs $1. Divide the $40 difference by $1 to find the
+              break-even point. <strong>At 41 fewer corrections a month, Model B saves $1</strong>{" "}
+              after you include review time.
+            </p>
+            <p>
+              Try both models on the same invoices. Count the totals a person had to fix and
+              time those fixes. Include any extra calls in each bill. If a person still checks
+              every invoice, leave that shared review time out of the savings.
+            </p>
+            <p>
+              These costs are illustrative. Our{" "}
+              <Link href="/benchmarks" className="text-primary underline underline-offset-4">
+                invoice extraction benchmark
+              </Link>{" "}
+              shows how to check exact matches on 24 synthetic invoices with two prompt versions.
+            </p>
+          </section>
 
           <SeoFooter
             paragraph="Matchup pages use OpenRouter pricing when available and fall back to saved prices. For a searchable view of model rates, open the LLM API pricing table."
