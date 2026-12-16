@@ -1,0 +1,103 @@
+{
+  "query": "vllm vs ollama",
+  "title": "vLLM vs Ollama: When is switching worth the cost?",
+  "seoTitle": "vLLM vs Ollama: When Does Switching Pay Off? | LLM Margin",
+  "description": "Compare vLLM and Ollama on the same workload. Use a worked GPU rental example and a short Python script to see when a migration pays for itself.",
+  "intro": "Keep Ollama if one machine already handles your busiest hour within your response time target. Test vLLM if a queue builds up when several people use the same model at once. At a fixed hourly rate, a faster server only cuts the rental bill if it lets you stop paying for GPU hours.",
+  "date": "2026-12-16",
+  "sections": [
+    {
+      "title": "Start with the hour that forces you to rent a second GPU",
+      "paragraphs": [
+        "Suppose a support team uses a local model to draft replies. Most of the day, one GPU has room to spare. At shift change, agents open their queues and request drafts together. The team rents a second GPU for those peaks. Can a change of inference server get rid of that rental?",
+        "Count arrivals in short intervals during the rush. Eleven requests in a minute could arrive five seconds apart or all land in the first two seconds. Replay the bursts in their original order. A daily average hides the queue that determines your hardware bill."
+      ]
+    },
+    {
+      "title": "What to check on each server",
+      "paragraphs": [
+        "On Ollama, check OLLAMA_NUM_PARALLEL before buying capacity. It limits the simultaneous requests a model can process. More parallel work takes more memory for context. Four parallel requests with a 2,048-token context need room for 8,192 tokens of context in total. Watch memory and response times as you change one setting at a time.",
+        "On vLLM, record the waiting request count and the time requests spend in the queue. The metrics are vllm:num_requests_waiting and vllm:request_queue_time_seconds. The --max-num-seqs setting limits how many sequences the scheduler processes in an iteration. Copying Ollama\u2019s parallel request limit into that setting does not give you equivalent configurations.",
+        "Red Hat\u2019s August 2025 benchmark found higher throughput with vLLM on a single 40 GB NVIDIA A100 using Llama 3.1 8B Instruct. It tested vLLM 0.9.1 and Ollama 0.9.2, including a tuned Ollama run. Those results give you a reason to test a busy server. Your model, GPU, software versions and traffic will determine whether you can retire a rental."
+      ]
+    },
+    {
+      "title": "Run a fair test with your own drafts",
+      "paragraphs": [
+        "Use the same hardware, model revision, precision, prompt template, context limit and output cap. If you compare a quantized model on one server with a full-precision model on the other, record the result as a comparison of those two deployments. Check output quality before using either result for a spending decision.",
+        "Replay a set of synthetic tickets with the same mix of short and long prompts as your queue. Try both servers warm, then repeat after unloading the model to measure a cold start. Record the arrival time, first visible text, final text, errors and whether the draft passed the same review checklist.",
+        "For example, require at least 95 of every 100 tickets to receive an acceptable draft within 20 seconds. Count a late reply, a rejected draft or a failed request as a miss. A retry gets the original deadline. Increase the arrival rate until you find the highest sustained rate that passes on repeated runs."
+      ]
+    },
+    {
+      "title": "Worked example with 120 peak hours a month",
+      "paragraphs": [
+        "These are invented planning inputs. Suppose Ollama passes at 8 requests per minute per GPU and vLLM passes at 14. Leave 20% of each rate unused for bursts. That gives you 6.4 and 11.2 requests per minute. At a peak of 11, the Ollama setup needs two GPUs and the vLLM setup needs one. Verify the two-GPU estimate under load before you rely on it.",
+        "Both options keep the first GPU. Removing the second for 120 billed hours at $1.50 per hour saves $180 a month in rent. If the new setup adds 1.5 hours of maintenance at $60 an hour, that leaves $90 a month after labor. A $540 migration takes six months to pay back.",
+        "Now change just one input. At 12 requests per minute, both setups need two GPUs with the same reserve. The rental saving disappears and the extra maintenance still costs $90 a month. The decision changes with one more request per minute."
+      ]
+    },
+    {
+      "title": "Calculate the payback period in Python",
+      "paragraphs": [
+        "Replace the rates with your own results. The script assumes one model replica per GPU, even traffic distribution and equal hourly rates. Count only hours you can actually cancel. With the example inputs, 60 hours a month just covers the extra maintenance."
+      ],
+      "code": "from math import ceil\n\ndef payback(peak, hours, current=8, candidate=14):\n    def gpus(rate):\n        return ceil(peak / (rate * 0.8))\n\n    released = gpus(current) - gpus(candidate)\n    rent_saved = released * hours * 1.50\n    net = rent_saved - 1.5 * 60\n    months = 540 / net if net > 0 else None\n    return released, net, months\n\n# GPUs released, net dollars/month, months to payback\nprint(payback(11, 120))  # (1, 90.0, 6.0)\nprint(payback(12, 120))  # (0, -90.0, None)\nprint(payback(11, 60))   # (1, 0.0, None)"
+    },
+    {
+      "title": "Check the contract before you switch",
+      "paragraphs": [
+        "If you own both GPUs or have committed to pay for them through the year, the immediate rental saving is zero. You may still be able to move another workload onto the spare GPU. Count that benefit only if you can identify an expense the move would avoid.",
+        "If the queue still builds on both servers, try routing just the overflow to an API. Use the self-hosting calculator on the homepage to compare the cost of those requests with the price of keeping another GPU available through the entire peak."
+      ]
+    }
+  ],
+  "faq": [
+    [
+      "Should I use Ollama or vLLM for a single user?",
+      "For local experiments, start with Ollama if it runs your model on the hardware you have. If your application sends several requests at once for each user action, test that pattern before deciding. One person can still create a queue."
+    ],
+    [
+      "Can Ollama serve multiple users at once?",
+      "Yes. Available memory, context length and the parallel request setting all matter. A larger queue can let more requests wait, but it cannot make the GPU process them faster."
+    ],
+    [
+      "Does higher throughput make vLLM cheaper?",
+      "Only if the extra capacity changes an expense or produces more useful work. With identical paid hours and the same number of accepted drafts, your hardware cost per draft stays the same."
+    ],
+    [
+      "What if I have to keep a spare replica available?",
+      "Add that requirement to both GPU counts before comparing bills. If a reliability rule requires two running replicas and the calculated counts are two and one, both options still need two."
+    ]
+  ],
+  "links": [
+    [
+      "Compare API and GPU costs in the homepage calculator",
+      "/"
+    ],
+    [
+      "Measure vLLM throughput against a response deadline",
+      "/blog/vllm-throughput"
+    ],
+    [
+      "Turn a vLLM benchmark into a monthly capacity estimate",
+      "/blog/vllm-benchmark"
+    ],
+    [
+      "Ollama FAQ on parallel requests and queuing",
+      "https://docs.ollama.com/faq"
+    ],
+    [
+      "vLLM production metrics for queue depth and waiting time",
+      "https://docs.vllm.ai/en/stable/usage/metrics/"
+    ],
+    [
+      "vLLM server options and scheduler limits",
+      "https://docs.vllm.ai/en/stable/cli/serve/"
+    ],
+    [
+      "Red Hat\u2019s August 2025 comparison of Ollama and vLLM",
+      "https://developers.redhat.com/articles/2025/08/08/ollama-vs-vllm-deep-dive-performance-benchmarking"
+    ]
+  ]
+}
