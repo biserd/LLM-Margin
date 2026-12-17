@@ -1,0 +1,95 @@
+{
+  "query": "ai cost optimization",
+  "title": "AI cost optimization for a $1,200 API bill",
+  "seoTitle": "AI Cost Optimization for a $1,200 API Bill | LLM Margin",
+  "description": "Compare batch processing and prompt caching on a $1,200 AI bill. Run a Python example to spot double-counted savings and decide which change to make first.",
+  "intro": "Split AI requests by deadline before estimating how much batching and prompt caching can save. On a $1,200 invoice processing bill, the two changes save $452.16 in this example. Adding their separate estimates would overstate savings by $138.24.",
+  "date": "2026-12-17",
+  "sections": [
+    {
+      "title": "Which work can wait a day?",
+      "paragraphs": [
+        "A bookkeeping app reads 100,000 invoices a month. A clerk needs the totals from 40,000 of them while a customer is waiting. The other 60,000 are historical records imported during account setup. Those can wait a day, with time left to handle exceptions.",
+        "Start with a closed month. Match the charges in your export to the provider invoice, then use your job log to count how many requests had each deadline. The free bill audit on the LLM Margin homepage can show which models account for the most spend. You\u2019ll need the job log to identify which of those calls could wait.",
+        "Assume each invoice takes one call with 4,000 input and 500 output tokens. At illustrative rates of $2 per million input tokens and $8 per million output tokens, each call costs $0.008 for input and $0.004 for output. That puts $480 on the live queue and $720 on the historical import. All amounts are in US dollars."
+      ]
+    },
+    {
+      "title": "Test batching on the $720 import",
+      "paragraphs": [
+        "As of December 17, 2026, OpenAI documents a 50% discount on eligible Batch API requests and a 24-hour completion window. Check the model and endpoint you use. A batch can expire with unfinished requests, so match the completed results back to job IDs before retrying anything.",
+        "At half price, the import costs $360. The live queue still costs $480, bringing the monthly API bill to $840. This assumes every job completes once. If some require a second paid attempt, add those charges to the estimate."
+      ]
+    },
+    {
+      "title": "Count the cached tokens left on the live queue",
+      "paragraphs": [
+        "Suppose the first 2,048 tokens contain the same instructions and extraction schema. Each invoice follows that fixed prefix. OpenAI\u2019s prompt caching guide explains how the model can reuse a matching prefix. Check the cached input count in the response usage data to see what actually qualified.",
+        "Assume 30,000 live requests reuse all 2,048 tokens and the other 10,000 reuse none. That makes 61.44 million cached input tokens. At an illustrative $0.50 per million cached tokens, each million costs $1.50 less. Output prices stay the same. This example assumes no additional charge for writing or storing the cache.",
+        "The second change is worth $92.16 a month before any extra fees. The combined bill falls to $747.84. If cache maintenance alone costs $100 a month, keep batching and skip that extra work."
+      ]
+    },
+    {
+      "title": "Where the extra $138.24 went",
+      "paragraphs": [
+        "A separate caching estimate applied the same 75% hit rate to all 100,000 calls. That works out to 75,000 hits and $230.40 in savings. Adding this to the $360 batch discount predicts a $609.60 bill.",
+        "The estimate still includes 45,000 cache hits on historical invoices. Those requests already moved to batch pricing. Counting them at the regular discount overstates savings by $138.24 in this example.",
+        "We budgeted no cache discount on batch work. If your provider offers both together, use the actual batch rates for ordinary and cached input on that queue. Keep its output charges separate."
+      ]
+    },
+    {
+      "title": "Run the numbers with your own counts",
+      "paragraphs": [
+        "Run this with Python 3 to reproduce the $747.84 bill. Replace the example rates, token counts and job counts with your own. Use the same batch fraction only if it applies to both input and output. The last two values are the total monthly savings and the amount you could spend each month on caching before losing its benefit. If prefix lengths vary, replace cached_tokens with the sum of cached input tokens on live requests."
+      ],
+      "code": "from decimal import Decimal as D\n\nlive, batch = 40_000, 60_000\ninput_tokens, output_tokens = 4_000, 500\ninput_rate, output_rate = D(\"2\"), D(\"8\")\ncached_rate = D(\"0.50\")\nbatch_fraction_paid = D(\"0.50\")\ncached_tokens = 30_000 * 2_048\n\nmillion = D(1_000_000)\nunit = (input_tokens * input_rate\n        + output_tokens * output_rate) / million\nbefore = (live + batch) * unit\nafter_batch = (live + batch * batch_fraction_paid) * unit\ncache_saving = cached_tokens * (input_rate - cached_rate) / million\nafter_both = after_batch - cache_saving\n\nfor label, amount in [\n    (\"Original bill\", before),\n    (\"Batch only\", after_batch),\n    (\"Batch and cache\", after_both),\n    (\"Total saved\", before - after_both),\n    (\"Cache break-even\", cache_saving),\n]:\n    print(f\"{label}: ${amount:,.2f}\")"
+    },
+    {
+      "title": "Check the next invoice against the test",
+      "paragraphs": [
+        "Replay a representative set of invoices and compare extracted totals, missing fields, duplicate records and time to completion. Separate the two queues. A faster historical import can hide a slower response at the counter.",
+        "Before changing the forecast, compare both routes at the same volume and mix. Record actual batch charges, live cache reads and writes, paid retries and any extra review time. If the live queue only gets half the expected cached tokens, the monthly budget for cache work drops from $92.16 to $46.08."
+      ]
+    }
+  ],
+  "faq": [
+    [
+      "How do I optimize AI costs if I can only make one change?",
+      "Pick the largest expense you can change without missing a deadline or reducing accuracy. Here the import alone saves $360. Compare that with the full $230.40 caching estimate if every request stays live, then subtract implementation and operating costs for each option."
+    ],
+    [
+      "What if all my AI requests need an immediate answer?",
+      "Keep them on the live route. Check repeated input, unnecessarily long responses and paid retries. If most input changes with every request, investigate the retries before spending time on a cache."
+    ],
+    [
+      "Can I use a cheaper model as well?",
+      "Test it on the same records and recalculate the bill using its own token counts and rates. If the gap between its regular and cached input rates is smaller, each cache hit saves less. Include extra corrections and reruns before deciding to switch."
+    ]
+  ],
+  "links": [
+    [
+      "Audit a CSV or JSON bill in your browser",
+      "/"
+    ],
+    [
+      "Check cache write costs and the break-even hit rate",
+      "/tools/prompt-caching-break-even-calculator"
+    ],
+    [
+      "Reconcile feature costs with a CSV and SQL example",
+      "/blog/ai-cost-tracking"
+    ],
+    [
+      "Include retries and human review in cost per accepted task",
+      "/blog/ai-agent-cost-per-task"
+    ],
+    [
+      "OpenAI Batch API pricing, completion window and expired requests",
+      "https://developers.openai.com/api/docs/guides/batch"
+    ],
+    [
+      "OpenAI prompt caching and usage fields",
+      "https://developers.openai.com/api/docs/guides/prompt-caching"
+    ]
+  ]
+}
