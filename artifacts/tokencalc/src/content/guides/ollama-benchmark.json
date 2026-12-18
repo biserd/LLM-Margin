@@ -1,0 +1,103 @@
+{
+  "query": "ollama benchmark",
+  "title": "How to run an Ollama benchmark on your own machine",
+  "seoTitle": "Ollama Benchmark: Measure Tokens per Second | LLM Margin",
+  "description": "Run a local Ollama benchmark with Python. Read the timing fields, measure output tokens per second and estimate how much API traffic your machine can handle.",
+  "intro": "Divide eval_count by eval_duration in seconds to measure how fast Ollama generates text. Use total_duration instead to include the rest of the work Ollama did for that request. The difference can change whether renting a GPU saves you money.",
+  "date": "2026-12-18",
+  "sections": [
+    {
+      "title": "Run three local requests with Python",
+      "paragraphs": [
+        "Start Ollama on its default local port and check that Python 3.8 or later is available. Then run ollama ls. Pick a model you already have on disk. Save the script below as bench.py in an empty folder. Run python bench.py MODEL, replacing MODEL with the exact local name and tag. On Windows you can use py bench.py MODEL.",
+        "The script uses only the Python 3 standard library. It asks the local server for three customer support replies, one at a time. Setting stream to false gives you one JSON object per reply. The script saves the full responses in run-1.json through run-3.json. Stick to fictional tickets so the files contain no customer details. Use a fresh folder for each test so you keep the earlier files.",
+        "Look at the answers before you compare speeds. Did the model offer a refund it had no authority to issue? Did it stop halfway through a sentence at the 160-token limit? A fast draft that an agent has to rewrite counts against your capacity."
+      ],
+      "code": "import json\nimport sys\nfrom http.client import HTTPConnection\nfrom time import perf_counter\n\ndef generate(model, prompt):\n    data = json.dumps({\n        \"model\": model, \"prompt\": prompt, \"stream\": False,\n        \"options\": {\"temperature\": 0, \"num_predict\": 160}\n    })\n    conn = HTTPConnection(\"127.0.0.1\", 11434, timeout=300)\n    start = perf_counter()\n    try:\n        conn.request(\"POST\", \"/api/generate\", body=data,\n                     headers={\"Content-Type\": \"application/json\"})\n        res = conn.getresponse()\n        raw = res.read()\n        elapsed = perf_counter() - start\n        if res.status != 200:\n            raise RuntimeError(f\"Ollama returned HTTP {res.status}\")\n        return json.loads(raw), elapsed\n    finally:\n        conn.close()\n\ndef rates(r):\n    if r.get(\"error\") or r.get(\"done\") is not True:\n        raise ValueError(\"Incomplete response\")\n    n = r[\"eval_count\"]\n    decode, total = r[\"eval_duration\"], r[\"total_duration\"]\n    if min(n, decode, total) <= 0:\n        raise ValueError(\"Missing tokens or time\")\n    return n * 1e9 / decode, n * 1e9 / total\n\nif __name__ == \"__main__\":\n    if len(sys.argv) != 2:\n        sys.exit(\"Usage: python bench.py MODEL\")\n    model = sys.argv[1]\n    prompts = [\n        \"Draft a reply to a customer who received two blue mugs instead of one.\",\n        \"Draft a reply to a customer whose package arrived with a cracked vase.\",\n        \"Draft a reply to a customer who lost the receipt for a returned lamp.\"\n    ]\n    tokens = seconds = 0\n    for i, prompt in enumerate(prompts, 1):\n        r, elapsed = generate(model, prompt)\n        decode, overall = rates(r)\n        print(i, r[\"response\"], r.get(\"done_reason\"))\n        print(f\"{decode:.2f} decode, {overall:.2f} server tokens/s\")\n        with open(f\"run-{i}.json\", \"x\", encoding=\"utf-8\") as f:\n            json.dump(r, f)\n        tokens += r[\"eval_count\"]\n        seconds += elapsed\n    print(f\"Serial output rate: {tokens / seconds:.2f} tokens/s\")"
+    },
+    {
+      "title": "Read the timing fields in one response",
+      "paragraphs": [
+        "Ollama reports durations in nanoseconds. Divide each duration by one billion to get seconds. The eval_count field tells you how many output tokens Ollama generated. Keep prompt_eval_count separate because it counts input tokens.",
+        "Suppose a response has eval_count of 120, eval_duration of 3,000,000,000 and total_duration of 5,000,000,000. These are illustrative numbers. The same response gives you 40 tokens per second during decoding and 24 over the full request.",
+        "Those two extra seconds deserve a look. Check load_duration for time spent loading the model and prompt_eval_duration for time spent processing uncached input. The total already includes that work. Adding either time again would understate the speed."
+      ]
+    },
+    {
+      "title": "Choose a rate for your workload",
+      "paragraphs": [
+        "The last line divides all generated tokens by the sum of the three client request times. A long request gets its full weight. For example, 80 tokens in two seconds followed by 120 in six gives you 200 tokens in eight seconds, or 25 tokens per second. Averaging the two speeds would give you 30.",
+        "Run ollama ps before each set and record whether the model was loaded, how it was split between CPU and GPU, the context size and the model ID. Keep the machine and Ollama version fixed. Repeat with the model warm. Include cold starts as often as they occur in the service you plan to run.",
+        "Three replies are a quick check. For a budget, replay a representative set of short and long requests. If requests overlap, divide total output tokens by elapsed time from the first start to the last finish. Check response deadlines and count failures and unusable replies before committing to a rental."
+      ]
+    },
+    {
+      "title": "What a slower rate costs at 70 million output tokens",
+      "paragraphs": [
+        "Use these hypothetical prices for a team buying 280 million input tokens at $1.50 per million and 70 million output tokens at $6 per million each month. The API bill comes to $840. The team can rent a machine at $0.95 an hour for 730 hours and spend another $50 on operations. That costs $743.50 a month before any overflow.",
+        "Assume steady traffic and keep 20% of capacity in reserve. At 40 output tokens per second, the machine appears to cover 84.1 million tokens a month. That would cover all demand and save $96.50.",
+        "Now suppose a longer test sustains 24 output tokens per second. Multiply 24 by 3,600 seconds, 730 hours and 0.8. That gives you 50,457,600 output tokens. The API handles the remaining 19,542,400. At the same four input tokens per output token, that costs another $234.51.",
+        "The combined bill reaches $978.01, or $138.01 more than using the API alone. With these assumptions, every million output tokens you serve locally avoids $12 of API spend. You need to serve just under 62 million to cover the rental and operations. That takes about 29.5 output tokens per second with the same reserve."
+      ]
+    },
+    {
+      "title": "Try your own numbers in LLM Margin",
+      "paragraphs": [
+        "Open the calculator on the homepage and expand Import a vLLM or Ollama benchmark. Choose one completed JSON file from the script. The calculator uses eval_count and total_duration to fill Output tokens / sec. The file stays in your browser.",
+        "Replace that single response rate with your sustained result once you have it. Enter your token volumes, rates, hourly cost and reserve. If long prompts tend to spill over first, price those requests separately. The calculator assumes overflow has the same mix of input and output tokens as the rest of your traffic."
+      ]
+    }
+  ],
+  "faq": [
+    [
+      "What command should I use for an Ollama benchmark?",
+      "Run ollama ls to find a local model. With the script above, python bench.py MODEL runs three serial requests. Use the model name and tag from your own list in place of MODEL."
+    ],
+    [
+      "Why is my first Ollama request slower?",
+      "A model may need to load into memory on the first request. Compare load_duration across the files. If the model stayed loaded, check prompt length, how much of the prompt was cached and whether another job was using the GPU."
+    ],
+    [
+      "Can I compare two models by tokens per second?",
+      "Two models can use different numbers of tokens to write the same answer. Give them the same tickets and compare acceptable replies per minute. Keep the token rates for estimating capacity on each model separately."
+    ],
+    [
+      "Does this test measure time to first token?",
+      "No. The script receives the complete reply at once. To measure the wait a reader experiences, enable streaming and time the interval from sending the request to receiving the first visible text."
+    ]
+  ],
+  "links": [
+    [
+      "Estimate your monthly GPU and API costs",
+      "/"
+    ],
+    [
+      "Check model API prices",
+      "/llm-pricing"
+    ],
+    [
+      "Compare vLLM and Ollama under load",
+      "/blog/vllm-vs-ollama"
+    ],
+    [
+      "Ollama generation API",
+      "https://docs.ollama.com/api/generate"
+    ],
+    [
+      "Ollama token counts and timing fields",
+      "https://docs.ollama.com/api/usage"
+    ],
+    [
+      "Ollama streaming responses",
+      "https://docs.ollama.com/api/streaming"
+    ],
+    [
+      "Ollama command reference",
+      "https://docs.ollama.com/cli"
+    ],
+    [
+      "Ollama model parameters",
+      "https://docs.ollama.com/modelfile"
+    ]
+  ]
+}
