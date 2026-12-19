@@ -40,3 +40,14 @@ The runner checks each weight hash before starting a loopback-only server. No in
 The denominator for seconds per correct result is the count of exact, two-decimal balances. The numerator is the sum of all timed HTTP calls including errors in extraction. P95 uses nearest rank. Speed includes prompt processing and loopback response time, excluding model loading. No parallelism, GPU, OCR, visual recognition or production validation was tested. Background CPU load varied substantially across runs. Compare quality on this task only. The site’s $1/hour cost conversion is hypothetical.
 
 The benchmark scripts and synthetic fixtures are released under the [MIT license](./LICENSE).
+
+## Agreement replay, December 19, 2026
+
+Run `python agreement.py` in this directory with Python 3.11+ to verify the recorded trials and reproduce [96 pairs](./agreement.csv) and [summary](./agreement.json) offline. Use `python agreement.py --write` to regenerate both. The script matches by prompt, pass and case. It accepts identical decimal strings and defers other pairs. Only scoring uses the expected balance.
+
+| Prompt | Correct agreements | Incorrect agreements | Disagreements | Mean summed latency |
+| --- | ---: | ---: | ---: | ---: |
+| Example | 8 | 2 | 38 | 6.667 s |
+| Plain | 6 | 2 | 40 | 4.414 s |
+
+All four incorrect agreements came from reordered-7 (101.21 instead of 0.00). These are repeated observations of one invoice. This is a retrospective policy replay of the same 24 cases. Summed durations estimate serial latency, excluding review and orchestration. The CSV contains synthetic data only.

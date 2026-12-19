@@ -1,0 +1,18 @@
+[
+  {
+    "prompt": "example",
+    "total": 48,
+    "correct": 8,
+    "wrong": 2,
+    "review": 38,
+    "meanPairSeconds": 6.667
+  },
+  {
+    "prompt": "plain",
+    "total": 48,
+    "correct": 6,
+    "wrong": 2,
+    "review": 40,
+    "meanPairSeconds": 4.414
+  }
+]

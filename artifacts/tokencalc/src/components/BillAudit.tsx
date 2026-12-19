@@ -8,11 +8,11 @@ export function BillAudit() {
         <h1 className="mt-3 text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-balance">Where does your AI budget go?</h1>
         <p className="mt-5 text-lg text-slate-700 max-w-xl">Find your biggest model costs, failed requests and possible duplicate charges. Check your bill in this browser. No signup or API keys.</p>
         <div className="mt-6 flex gap-3 flex-wrap items-center" data-markdown-exclude="">
-          <label className="relative cursor-pointer rounded-xl bg-blue-700 text-white px-5 py-3.5 font-semibold hover:bg-blue-800 focus-within:ring-4 focus-within:ring-blue-400">
-            Choose a bill to audit
+          <button id="bill-example" type="button" className="rounded-xl bg-blue-700 text-white px-5 py-3.5 font-semibold hover:bg-blue-800 focus-visible:ring-4 focus-visible:ring-blue-400">Try the $1,240 sample bill</button>
+          <label className="relative cursor-pointer rounded-xl bg-white text-blue-800 border border-blue-300 px-5 py-3.5 font-semibold hover:bg-blue-50 focus-within:ring-4 focus-within:ring-blue-400">
+            Choose my own bill
             <input id="bill-file" type="file" accept=".csv,.json,text/csv,application/json" className="absolute inset-0 opacity-0 w-full cursor-pointer" />
           </label>
-          <button id="bill-example" type="button" className="font-semibold text-blue-700 underline underline-offset-4 px-2 py-3">Try a sample bill</button>
         </div>
         <p className="mt-3 text-sm text-slate-600">CSV or JSON · USD · Up to 10 MB · File stays on your device</p>
         <p role="alert" id="bill-error" className="mt-2 text-sm font-semibold text-red-800" />
@@ -35,13 +35,23 @@ export function BillAudit() {
       </div>
     </header>
     <noscript>JavaScript is required for in-browser analysis. Download the command-line analyzer above for offline use.</noscript>
-    <section hidden id="bill-result" data-markdown-exclude="" className="mt-7 rounded-2xl border border-blue-200 bg-white p-5 sm:p-7 scroll-mt-20">
+    <section hidden id="bill-result" aria-labelledby="bill-heading" data-markdown-exclude="" className="mt-7 rounded-2xl border border-blue-200 bg-white p-5 sm:p-7 scroll-mt-20">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="bill-heading" tabIndex={-1} className="text-2xl font-bold tracking-tight">Audit findings</h2>
         <div className="flex gap-4 text-sm"><button id="bill-download" type="button" className={link}>Save JSON report</button><button id="bill-clear" type="button" className={link}>Clear report</button></div>
       </div>
       <div className="grid md:grid-cols-2 gap-7 mt-5">
         <div>
+          <div id="bill-scenario" hidden className="mb-5 rounded-xl border border-slate-200 p-4">
+            <h3 className="font-semibold">What if the provider issued a credit?</h3>
+            <p className="mt-1 text-sm text-slate-700">Explore two flagged rows in this sample. Neither is a confirmed billing error.</p>
+            <label className="flex items-center gap-3 py-3"><input className="size-5 accent-blue-700" type="checkbox" id="bill-timeout" />$80 timed-out request</label>
+            <label className="flex items-center gap-3 pb-3"><input className="size-5 accent-blue-700" type="checkbox" id="bill-repeat" />$20 repeated request ID</label>
+            <p className="border-t pt-3 text-sm">Hypothetical net spend</p>
+            <output id="bill-adjusted" className="block text-2xl font-bold tabular-nums text-blue-800">$1,240.00</output>
+            <p className="mt-1 text-sm text-slate-600">The original report stays unchanged.</p>
+            <button id="bill-use-file" type="button" className="mt-4 bg-blue-700 hover:bg-blue-800 text-white px-4 py-3 rounded-lg font-semibold">Check my own CSV or JSON</button>
+          </div>
           <p id="bill-overview" className="font-semibold text-blue-800" />
           <ul id="bill-notes" className="list-disc space-y-3 pl-5 mt-3 text-slate-800"></ul>
           <p id="bill-coverage" className="mt-4 text-sm text-slate-600"></p>

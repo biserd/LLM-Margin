@@ -12,6 +12,10 @@ on:
       - 'artifacts/tokencalc/src/content/guides/**'
       - 'artifacts/tokencalc/src/pages/**'
       - 'scripts/seo/**'
+      - 'benchmarks/invoice-v1/**'
+      - 'artifacts/tokencalc/src/components/BillAudit.tsx'
+      - 'artifacts/tokencalc/src/lib/audit-ui.ts'
+      - 'artifacts/tokencalc/src/lib/article-rates.ts'
       - 'seo/keyword-map.csv'
       - '.github/workflows/seo-daily.yml'
 permissions:
@@ -35,6 +39,8 @@ jobs:
           package-manager-cache: false
       - name: Test editorial, budget and discovery controls
         run: python3 -m unittest discover -s scripts/seo -p 'test_*.py'
+      - name: Reproduce paired invoice benchmark
+        run: python3 benchmarks/invoice-v1/agreement.py
       - name: Inspect live site and build an offline opportunity report
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         env:
@@ -53,7 +59,7 @@ jobs:
           export PUPPETEER_EXECUTABLE_PATH="$(command -v google-chrome || command -v chromium)"
           pnpm build
           node artifacts/tokencalc/scripts/verify-rendered-seo.mjs --dist
-          node --test tests/quote-model.test.mjs
+          node --test tests/quote-model.test.mjs tests/bill-audit.test.mjs tests/article-rates.test.mjs
           git diff --exit-code -- artifacts/tokencalc/public/sitemap.xml
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && github.event_name == 'workflow_dispatch'

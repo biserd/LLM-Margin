@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 import ledger
-from research import candidates
+from research import CALCULATORS, candidates
 from seo_site import ORIGIN, ROOT, WORK, read, write
 
 
@@ -22,8 +22,8 @@ def clean(term):
 
 
 def relevant(term):
-    return bool(re.search(r"\b(ai|llms?|vllm|ollama|gpus?|inference|agents?|tokens?|openrouter|claude|gpt|openai|api|chatbots?)\b", key(term))
-                and re.search(r"cost|pric|bill|calculat|benchmark|budget|margin|optim|self host|throughput|saving|retainer|audit|proposal|spend|finops|break even|cheaper| vs ", key(term)))
+    return bool(re.search(r"\b(ai|llms?|vllm|ollama|gpus?|inference|agents?|tokens?|openrouter|claude|gpt|openai|api|chatbots?|gemini|qwen|litellm|smollm2|open model)\b", key(term))
+                and re.search(r"cost|pric|bill|calculat|benchmark|budget|margin|optim|self host|throughput|saving|tokens per second|allowance|credit|duplicate|failed|accuracy|balance|retainer|audit|proposal|spend|finops|break even|cheaper| vs ", key(term)))
 
 
 def normalize_url(url):
@@ -142,6 +142,10 @@ def plan(today, state, site, gsc, inputs, mapped):
         if len(urls) > 1:
             conflicts.append(dict(query=k, urls=sorted(urls)))
     holds = {ORIGIN+p for p in gsc.get("holds", [])}
+    # Owner-directed content releases get the same 28 complete days as automatic edits.
+    for path, published in read(ROOT/"seo/content-updates.json").items():
+        if ORIGIN + path in pages and (not start or start <= date.fromisoformat(published)):
+            holds.add(ORIGIN + path)
     for item in state.get("reviews", []):
         if item["status"] in ("pending","merged","deploying","blocked","rolled-back","needs-verification"):
             holds.add(item["url"])
@@ -165,13 +169,20 @@ def plan(today, state, site, gsc, inputs, mapped):
                 rechecks.append(dict(pr=item["pr"], before=item.get("baseline"), after=after))
         elif item["status"] == "declined" and item["until"] >= day:
             holds.add(item["url"])
-    blog, titles = candidates(qs, gsc.get("devices", []), gsc.get("pages", {}), [])
+    refresh, titles = candidates(qs, gsc.get("devices", []), gsc.get("pages", {}), [])
+    # Page-only evidence is a prompt to inspect filtered queries, never permission to ship.
+    watch = sorted((dict(url=url, **stats) for url, stats in gsc.get("pages", {}).items()
+                    if url in pages and (url in CALCULATORS or url.startswith(ORIGIN+"/blog/"))
+                    and 8 <= stats["position"] <= 20 and stats["impressions"] >= 10),
+                   key=lambda r: (r["url"] not in CALCULATORS, -r["impressions"]))
     chosen = {}
-    for kind, rows in (("refresh", blog), ("title", titles)):
+    for kind, rows in (("refresh", refresh), ("title", titles)):
         for row in rows:
             url = row["url"]
-            if url in holds:
+            if url in holds or len(targets.get(key(row["query"]), ())) > 1:
                 continue
+            if kind == "title" and url == ORIGIN+"/tools/ai-credits-pricing-calculator":
+                continue  # shared title code is outside the scoped example
             if url in chosen:
                 if kind == "title" and chosen[url]["kind"] == "refresh":
                     chosen[url].setdefault("combined_title", row)
@@ -231,9 +242,17 @@ def plan(today, state, site, gsc, inputs, mapped):
     research.sort(key=lambda q: (terms[key(q)].get("checked", ""), -priority(key(q))))
     seeds = [item["query"] for item in changes if not item["results"]][:2]
     rotation = [row["query"] for row in mapped if row["target_url"] and key(row["query"]) in terms]
+    # Rotate long-tail hypotheses separately from broad seeds. No implied demand.
+    tails = [row["query"] for row in mapped if len(key(row["query"]).split()) >= 5
+             and key(row["query"]) in terms and row["target_url"] not in holds
+             and terms[key(row["query"])].get("searched") != day]
+    if tails:
+        seeds.append(tails[today.toordinal() % len(tails)])
     seeds += research[:2]
+    rotation = [q for q in rotation if not targets.get(key(q), set()).intersection(holds)]
     if rotation:
         seeds.append(rotation[today.toordinal() % len(rotation)])
+    seeds = list(dict.fromkeys(q for q in seeds if terms.get(key(q), {}).get("searched") != day))
     for q in seeds:
         if key(q) in terms:
             terms[key(q)]["checked"] = day
@@ -246,11 +265,13 @@ def plan(today, state, site, gsc, inputs, mapped):
                     key=lambda k: terms[k]["searched"], reverse=True)[18:]:
         terms[k].pop("results", None)
         terms[k].pop("searched", None)
-    # Retain recent seeds even when the high-volume queue is full.
-    keep = list(dict.fromkeys(ordered[:120] + sorted(terms, key=lambda k: terms[k]["first"], reverse=True)))
+    # Retain the map and current observations even when a large backlog shares a first-seen date.
+    pinned = [key(r["query"]) for r in mapped if key(r["query"]) in terms]
+    keep = list(dict.fromkeys(pinned + [k for k in observations if k in terms][:40] + ordered[:80] +
+                              sorted(terms, key=lambda k: terms[k]["first"], reverse=True)))
     state["terms"] = {k: terms[k] for k in keep[:180]}
     return dict(day=day, terms=len(terms), window=gsc.get("window"), holds=sorted(holds),
-                new=queue, improvements=changes, conflicts=conflicts, check=seeds,
+                watch=watch, new=queue, improvements=changes, conflicts=conflicts, check=seeds,
                 overview=[q for q in research if not terms[key(q)].get("measured") or
                           terms[key(q)]["measured"] < str(today-timedelta(days=30))][:10],
                 rechecks=rechecks, reviews=state.get("reviews", []))

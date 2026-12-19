@@ -75,12 +75,19 @@ def metrics(row):
     }
 
 
+# Only standalone calculator copy can be updated by the editorial publisher.
+CALCULATORS = {ORIGIN + path for path in (
+    "/margin-calculator", "/tools/ai-credits-pricing-calculator", "/budget-planner", "/cost-per-user"
+)}
+
+
 def candidates(queries, rows, page_rows, pending):
     pending_urls = {item["url"] for item in pending if item["kind"] in {"title", "blog"}}
-    blog = sorted(
-        (row for row in queries if row["url"].startswith(ORIGIN + "/blog/") and row["url"] not in pending_urls
+    refresh = sorted(
+        (row for row in queries if (row["url"].startswith(ORIGIN + "/blog/") or row["url"] in CALCULATORS)
+         and row["url"] not in pending_urls
          and 8 <= row["position"] <= 20 and row["impressions"] >= 30),
-        key=lambda row: (-row["impressions"], row["position"]),
+        key=lambda row: (row["url"] not in CALCULATORS, -row["impressions"], row["position"]),
     )
     top_queries = {}
     for row in sorted(queries, key=lambda item: -item["impressions"]):
@@ -104,7 +111,7 @@ def candidates(queries, rows, page_rows, pending):
                           "estimated_click_gap": (benchmark - row["ctr"]) * row["impressions"]})
     title.sort(key=lambda row: -row["estimated_click_gap"])
 
-    return blog, title
+    return refresh, title
 
 
 def gsc(token, property_id, pages, pending):
@@ -202,15 +209,29 @@ def index_status(url, token, property_id):
 def analytics(service_account, property_id):
     if not property_id.isdecimal():
         raise ValueError("Expected a numeric GA4 property ID")
-    result = api(f"https://analyticsdata.googleapis.com/v1beta/properties/{property_id}:runReport", {
+    endpoint = f"https://analyticsdata.googleapis.com/v1beta/properties/{property_id}:runReport"
+    token = google_token(service_account, GA_SCOPE)
+    result = api(endpoint, {
         "dateRanges": [{"startDate": "30daysAgo", "endDate": "3daysAgo"}],
         "dimensions": [{"name": "landingPage"}, {"name": "sessionDefaultChannelGroup"}],
         "metrics": [{"name": "sessions"}, {"name": "keyEvents"}],
         "dimensionFilter": {"filter": {"fieldName": "sessionDefaultChannelGroup",
                                       "stringFilter": {"value": "Organic Search"}}},
         "limit": 100,
-    }, google_token(service_account, GA_SCOPE))
-    return {"status": "checked", "rows": result.get("rows", [])}
+    }, token)
+    def funnel():
+        events = api(endpoint, {
+            "dateRanges": [{"startDate": "30daysAgo", "endDate": "3daysAgo"}],
+            "dimensions": [{"name": "eventName"}, {"name": "sessionDefaultChannelGroup"}],
+            "metrics": [{"name": "eventCount"}, {"name": "totalUsers"}],
+            "dimensionFilter": {"filter": {"fieldName": "eventName", "inListFilter": {"values": [
+                "bill_sample_started", "bill_sample_completed", "bill_sample_error",
+                "bill_audit_started", "bill_audit_completed", "bill_audit_error",
+                "bill_audit_review_started", "bill_audit_review_error", "bill_audit_review_requested",
+                "generate_lead"]}}},
+        }, token)
+        return {"status": "checked", "rows": events.get("rows", [])}
+    return {"status": "checked", "rows": result.get("rows", []), "funnel": check("GA4 events", funnel)}
 
 
 def main():

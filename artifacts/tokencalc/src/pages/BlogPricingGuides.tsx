@@ -1,3 +1,5 @@
+import { ArticleTools, ModelCosts } from "@/components/ArticleCosts";
+import { rates } from "@/lib/article-rates";
 import type { ReactNode } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -20,7 +22,9 @@ interface ArticleProps {
 
 export function PricingArticle({ slug, title, seoTitle, description, intro, published = "2026-11-27", children }: ArticleProps) {
   const canonical = `${site}/blog/${slug}`;
-  const dateLabel = new Date(published).toLocaleDateString("en-US", {
+  const refreshed = ["how-to-price-ai-credits", "ai-agent-cost-per-task"].includes(slug);
+  const modified = refreshed ? "2026-12-19" : published;
+  const dateLabel = new Date(modified).toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -43,6 +47,7 @@ export function PricingArticle({ slug, title, seoTitle, description, intro, publ
             headline: title,
             description,
             datePublished: published,
+            dateModified: modified,
             image,
             author: { "@type": "Organization", name: "LLM Margin", url: `${site}/` },
             publisher: { "@type": "Organization", name: "LLM Margin" },
@@ -55,7 +60,7 @@ export function PricingArticle({ slug, title, seoTitle, description, intro, publ
           <Link href="/blog" className="text-sm font-medium text-primary hover:underline">← Back to blog</Link>
           <h1 className="mt-3 text-3xl font-bold leading-tight md:text-4xl">{title}</h1>
           <p className="mt-4 leading-relaxed text-muted-foreground">{intro}</p>
-          <time className="mt-4 block text-sm text-muted-foreground" dateTime={published}>{dateLabel}</time>
+          <time className="mt-4 block text-sm text-muted-foreground" dateTime={modified}>{refreshed && "Updated "}{dateLabel}</time>
         </div>
       </header>
       <div className="mx-auto max-w-3xl space-y-8 px-4 py-10 leading-relaxed">
@@ -312,6 +317,12 @@ export function AiCreditsPricing() {
         <p>Choose actions customers recognize, such as a standard summary or a full document review. Measure the model calls, retries, storage, and other variable delivery costs that make up each action. Use the <Link href="/blog/how-to-calculate-llm-cost-per-user" className={linkStyle}>LLM cost calculation guide</Link> to turn model usage into dollars.</p>
         <p>In this example, a summary costs $0.025 and a review costs $0.085. These USD amounts are illustrative fully loaded variable costs. If large documents cost more, cap the document size or add a separate priced action before offering a fixed credit charge.</p>
       </Section>
+      <Section title="How many AI credits should one summary cost?">
+        <p>For a 2,000-token source and 500-token summary, compare the model portion of one action before adding your other costs.</p>
+        <ModelCosts calls={1} input={2000} output={500} models={[rates.terra, rates.sonnet, rates.opus, rates.carbon]} />
+        <p>Claude Sonnet 5.5 costs $0.009 in this example. Add $0.016 for retrieval and other delivery costs and the action costs $0.025. The discounted pack below allows $0.005952 per credit, so round $0.025 / $0.005952 up to five credits.</p>
+      </Section>
+      <ArticleTools omit={[creditCalculator]} />
       <Section title="Find the delivery budget per credit">
         <p>Multiply the pack price by one minus your target margin. Subtract the fees and fixed delivery costs allocated to the pack. Divide what remains by the number of credits sold. Use the smallest result across your available packs to set a credit schedule shared by all customers.</p>
         <PricingTable
@@ -458,6 +469,12 @@ export function AiAgentCostPerTask() {
         <p>Enter the total cost for each sample. If you change the number of incoming tasks, update the dollar amounts to match that volume.</p>
         <BlogAgentScenario />
       </Section>
+      <Section title="How do retries change AI agent cost per successful task?">
+        <p>Suppose 1,000 invoices need 200 repeat calls and 960 reach an accepted result. Compare the bill for all 1,200 calls, including the unsuccessful work.</p>
+        <ModelCosts calls={1200} input={2000} output={500} models={[rates.haiku, rates.sol, rates.fable, rates.carbon]} />
+        <p>GPT-6.2 Sol costs $10.80 for those calls. With 40 minutes of review at $30 per hour, the cost per accepted invoice becomes $30.80 / 960, or about $0.0321. The acceptance count is hypothetical. In our <a className={linkStyle} href="/benchmarks#agreement">paired invoice benchmark</a>, two local models agreed on the same wrong balance four times.</p>
+      </Section>
+      <ArticleTools />
       <Section title="Decide what counts as an accepted task">
         <p>For an invoice intake agent, count one accepted task when a reviewer confirms that the required fields match the source document and the record reaches the review queue without a duplicate. A retry belongs to the original task. A manual rescue that bypasses the agent belongs in the recovery cost. Count agent outputs accepted after routine review once each.</p>
         <p>Give each incoming document a task ID. For each attempt record model and tool charges, and track review and recovery minutes separately. Compare the same mix of documents at the same acceptance standard. If both variants use the same document set, compare the results per variant without combining their costs or success counts.</p>

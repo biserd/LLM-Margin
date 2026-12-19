@@ -153,6 +153,51 @@ class Queue(unittest.TestCase):
         self.gsc["window"] = ["2026-10-01","2026-10-28"]
         self.assertFalse(self.report()["improvements"])
 
+    def test_calculator_priority_without_page_only_publication(self):
+        calc = ORIGIN + "/margin-calculator"
+        self.site["pages"][calc] = {}
+        self.gsc["pages"][calc] = dict(self.stats, impressions=34)
+        self.assertEqual(self.report()["watch"][0]["url"], calc)
+        self.assertEqual(self.report()["improvements"][0]["url"], URL)
+        self.gsc["queries"].append(dict(url=calc, query="LLM margin for heavy users",
+                                        **self.gsc["pages"][calc]))
+        self.assertEqual(self.report()["improvements"][0]["url"], calc)
+        self.gsc["queries"][-1]["impressions"] = 29
+        self.assertEqual(self.report()["improvements"][0]["url"], URL)
+        self.gsc["queries"][-1]["impressions"] = 34
+        self.gsc["holds"] = ["/margin-calculator"]
+        self.assertEqual(self.report()["improvements"][0]["url"], URL)
+
+    def test_calendar_release_and_query_conflicts(self):
+        calc = ORIGIN + "/tools/ai-credits-pricing-calculator"
+        self.site["pages"][calc] = {}
+        self.gsc["queries"].append(dict(url=calc,query="AI credits pricing calculator",**self.stats))
+        self.assertIn(calc, self.report()["holds"])
+        self.gsc["window"] = ["2026-12-20","2027-01-16"]
+        out = plan(date(2027,1,18),self.state,self.site,self.gsc,[],[])
+        self.assertEqual(out["improvements"][0]["url"], calc)
+        mapped = [dict(query="AI credits pricing calculator",target_url=URL)]
+        out = plan(date(2027,1,18),self.state,self.site,self.gsc,[],mapped)
+        self.assertNotIn(calc, [row["url"] for row in out["improvements"]])
+
+    def test_mapped_long_tail_is_researched_without_creating_a_page(self):
+        term = "LLM cost per successful customer support ticket"
+        mapped = [dict(query=term,target_url=URL)]
+        self.assertIn(term, self.report([],mapped)["check"])
+        out = self.report([dict(self.source,query=term)],mapped)
+        self.assertNotIn(term, out["check"])
+        self.assertFalse(out["new"])
+
+    def test_maps_survive_a_full_queue(self):
+        import csv
+        with (ROOT/MAP).open(encoding="utf-8") as source:
+            mapped = list(csv.DictReader(source))
+        from discover import key
+        self.report([dict(query="LLM cost plan " + str(i)) for i in range(200)],mapped)
+        for row in mapped:
+            self.assertIn(key(row["query"]), self.state["terms"])
+        self.assertLessEqual(len(self.state["terms"]),180)
+
     def test_real_peers_required_and_combined(self):
         self.gsc["devices"]=[dict(keys=[URL,"MOBILE"],**self.stats)]
         self.gsc["devices"].extend(dict(keys=[ORIGIN+f"/tool{i}","MOBILE"],**dict(self.stats,clicks=4,ctr=.04))

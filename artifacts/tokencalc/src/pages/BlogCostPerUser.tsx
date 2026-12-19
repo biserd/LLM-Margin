@@ -14,26 +14,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { SeoFooter } from "@/components/SeoFooter";
 
-const modelPriceData = [
-  { name: "GPT-4o", input: 2.5, output: 10 },
-  { name: "GPT-4o mini", input: 0.15, output: 0.6 },
-  { name: "Claude Sonnet 4", input: 3, output: 15 },
-  { name: "Claude Haiku", input: 0.8, output: 4 },
-  { name: "Gemini 2.5 Flash", input: 0.3, output: 2.5 },
-  { name: "Llama 3.1 70B", input: 0.59, output: 0.79 },
-];
+import { ModelCosts, ArticleTools } from "@/components/ArticleCosts";
+import { rates, scalingData, writingModels } from "@/lib/article-rates";
 
-function buildScalingCurve() {
-  const mauPoints = [100, 500, 1000, 5000, 10000, 25000, 50000, 100000];
-  return mauPoints.map((mau) => ({
-    mau,
-    "GPT-4o": mau * 2.55,
-    "Claude Sonnet 4": mau * 3.6,
-    "GPT-4o mini": mau * 0.18,
-  }));
-}
-
-const scalingData = buildScalingCurve();
+const modelPriceData = [rates.astra, rates.sonnet, rates.carbon, rates.terra];
 
 export default function BlogCostPerUser() {
   return (
@@ -41,7 +25,7 @@ export default function BlogCostPerUser() {
       <title>How to Calculate LLM Cost Per User (Formula + Examples) | LLM Margin</title>
       <meta
         name="description"
-        content="The exact formula for LLM cost per user, worked examples for GPT-4o, Claude, and Gemini, and the four numbers most founders get wrong when modeling AI unit economics."
+        content="The exact formula for LLM cost per user, worked examples for GPT-6.3 Astra, Claude 5.5 and Gemini Carbon, and the four numbers most founders get wrong when modeling AI unit economics."
       />
       <meta
         name="keywords"
@@ -50,14 +34,14 @@ export default function BlogCostPerUser() {
       <link rel="canonical" href="https://llmmargin.com/blog/how-to-calculate-llm-cost-per-user" />
       <meta property="og:type" content="article" />
       <meta property="og:title" content="How to Calculate LLM Cost Per User (Formula + Examples)" />
-      <meta property="og:description" content="The exact formula for LLM cost per user, with worked examples for GPT-4o, Claude, and Gemini at 1K, 10K, and 100K MAU." />
+      <meta property="og:description" content="The exact formula for LLM cost per user, with worked examples for GPT-6.3 Astra, Claude 5.5 and Gemini Carbon at 1K, 10K, and 100K MAU." />
       <meta property="og:url" content="https://llmmargin.com/blog/how-to-calculate-llm-cost-per-user" />
       <meta property="og:image" content="https://llmmargin.com/opengraph.jpg" />
       <meta property="og:site_name" content="LLM Margin" />
       <meta property="article:published_time" content="2026-05-09" />
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content="How to Calculate LLM Cost Per User (Formula + Examples)" />
-      <meta name="twitter:description" content="The exact formula for LLM cost per user, with worked examples for GPT-4o, Claude, and Gemini at 1K, 10K, and 100K MAU." />
+      <meta name="twitter:description" content="The exact formula for LLM cost per user, with worked examples for GPT-6.3 Astra, Claude 5.5 and Gemini Carbon at 1K, 10K, and 100K MAU." />
       <meta name="twitter:image" content="https://llmmargin.com/opengraph.jpg" />
       <script
         type="application/ld+json"
@@ -68,8 +52,9 @@ export default function BlogCostPerUser() {
             headline:
               "How to Calculate LLM Cost Per User (Formula, Examples, Benchmarks)",
             description:
-              "The exact formula for LLM cost per user, worked examples for GPT-4o, Claude, and Gemini, and the four numbers most founders get wrong.",
+              "The exact formula for LLM cost per user, worked examples for GPT-6.3 Astra, Claude 5.5 and Gemini Carbon, and the four numbers most founders get wrong.",
             datePublished: "2026-05-09",
+            dateModified: "2026-12-19",
             author: { "@type": "Organization", name: "LLM Margin" },
             publisher: {
               "@type": "Organization",
@@ -94,15 +79,12 @@ export default function BlogCostPerUser() {
               How to calculate LLM cost per user (formula, examples, benchmarks)
             </h1>
             <p className="text-base text-muted-foreground leading-relaxed">
-              Pricing pages talk about dollars per million tokens. Your CFO
-              wants dollars per user per month. Here is the bridge — with a
-              formula, three worked examples, and the live charts you need to
-              answer the question for your own product.
+              Multiply the cost of a call by monthly calls per active user. With 500 input and 800 output tokens per call, 90 calls cost $0.81 on Claude Sonnet 5.5. Here’s how the same workload scales to 100,000 users.
             </p>
             <div className="flex items-center gap-3 text-xs text-muted-foreground mt-4">
               <span>9 min read</span>
               <span>·</span>
-              <time dateTime="2026-05-09">May 9, 2026</time>
+              <time dateTime="2026-12-19">Updated December 19, 2026</time>
             </div>
           </div>
         </div>
@@ -138,12 +120,7 @@ export default function BlogCostPerUser() {
               Step 1: Get the per-call cost right
             </h2>
             <p className="leading-relaxed">
-              Per-call cost is where almost everyone underestimates. Output
-              tokens cost 3-5× more than input tokens on most frontier
-              models, so a chatty, long-answer feature will blow past a
-              "summarise" feature even when input lengths are similar. Below
-              is the live shape of the market in May 2026, in dollars per 1M
-              tokens.
+              How much does one AI request cost? For each call, multiply the two token counts by the matching rates below and divide their sum by one million. In this sample, output tokens cost five times as much as input tokens. A shorter answer can save more than a shorter prompt.
             </p>
             <div
               className="bg-card border rounded-xl p-4 my-5"
@@ -153,9 +130,9 @@ export default function BlogCostPerUser() {
                 Price per 1M tokens — input vs. output
               </h3>
               <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={modelPriceData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                <BarChart data={modelPriceData} margin={{ top: 10, right: 10, left: 5, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} angle={-15} textAnchor="end" height={60} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} angle={-45} textAnchor="end" height={95} />
                   <YAxis tickFormatter={(v) => `$${v}`} tick={{ fontSize: 11 }} />
                   <Tooltip formatter={(v: number) => `$${v.toFixed(2)} / 1M tokens`} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -164,11 +141,7 @@ export default function BlogCostPerUser() {
                 </BarChart>
               </ResponsiveContainer>
               <p className="text-xs text-muted-foreground mt-3 italic">
-                Live prices: see the{" "}
-                <Link href="/cost-per-user" className="text-primary hover:underline">
-                  cost-per-user calculator
-                </Link>{" "}
-                for the always-current numbers via OpenRouter.
+                For a different usage pattern, enter your token counts in the <Link href="/cost-per-user" className="text-primary underline">cost-per-user calculator</Link>. Its OpenRouter rates may differ from direct provider rates.
               </p>
             </div>
           </section>
@@ -211,27 +184,18 @@ export default function BlogCostPerUser() {
             <p className="leading-relaxed">
               Suppose you run an AI writing assistant. Average prompt is 500
               input tokens, response is 800 output tokens, the average user
-              fires 6 calls on each of 15 active days/month. On GPT-4o:
+              makes 6 calls on each of 15 active days. On Claude Sonnet 5.5 the monthly calculation works out as follows.
             </p>
             <div className="bg-card border rounded-xl p-5 my-4 text-sm leading-relaxed">
-              <p className="mb-1">
-                Per call: (500 × $2.50 + 800 × $10) / 1,000,000 ={" "}
-                <strong>$0.00925</strong>
-              </p>
-              <p className="mb-1">Per active user per day: 6 × $0.00925 = <strong>$0.0555</strong></p>
-              <p className="mb-1">
-                <strong>Per user per month: $0.0555 × 15 ≈ $0.83</strong>
-              </p>
-              <p className="text-muted-foreground italic">
-                On Claude Sonnet 4 the same usage costs ≈ $1.18/user/month.
-                On GPT-4o mini it drops to ≈ $0.06.
-              </p>
+              <p>One call costs (500 × $2 + 800 × $10) / 1,000,000 = <strong>$0.009</strong>.</p>
+              <p>Six calls cost $0.054 per active day. Over 15 days that is <strong>$0.81 per user per month</strong>.</p>
             </div>
+            <ModelCosts calls={90} input={500} output={800} />
           </section>
 
           <section>
             <h2 className="text-2xl font-bold mt-6 mb-3">
-              Step 4: See the curve, not the point
+              Step 4: Forecast the monthly bill at 100,000 users
             </h2>
             <p className="leading-relaxed">
               A single per-user number is useful for unit economics, but
@@ -265,15 +229,11 @@ export default function BlogCostPerUser() {
                     labelFormatter={(l) => `${Number(l).toLocaleString()} MAU`}
                   />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Line type="monotone" dataKey="GPT-4o" stroke="#2563eb" strokeWidth={2.5} dot={false} />
-                  <Line type="monotone" dataKey="Claude Sonnet 4" stroke="#dc2626" strokeWidth={2.5} dot={false} />
-                  <Line type="monotone" dataKey="GPT-4o mini" stroke="#16a34a" strokeWidth={2.5} dot={false} />
+                  {writingModels.map((rate, i) => <Line key={rate.name} type="monotone" dataKey={rate.name} stroke={["#2563eb","#dc2626","#16a34a"][i]} strokeWidth={2.5} dot={false} />)}
                 </LineChart>
               </ResponsiveContainer>
               <p className="text-xs text-muted-foreground mt-3 italic">
-                Same usage profile (6 calls/day, 15 active days, 500 in / 800
-                out tokens). Switching from Claude Sonnet to GPT-4o mini
-                saves $352K/year at 100K MAU.
+                At 100,000 active users this example costs $324,000 a month with GPT-6.3 Astra, $81,000 with Claude Sonnet 5.5 or $40,500 with GPT-6.1 Terra. Compare the cost of successful outputs before choosing.
               </p>
             </div>
           </section>
@@ -312,10 +272,7 @@ export default function BlogCostPerUser() {
               Plug your own numbers in
             </h3>
             <p className="text-sm leading-relaxed mb-4">
-              The math above is the same math behind our calculators — except
-              the calculators pull live OpenRouter prices, run the curve
-              across MAU automatically, and flag your power-user blast
-              radius.
+              Check whether actual billed requests match your forecast. Include any charges for tools and retries in your cost per user.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link href="/cost-per-user">
@@ -368,6 +325,7 @@ export default function BlogCostPerUser() {
           <p className="my-6 text-sm text-muted-foreground">
             If a workflow can retry or require a human review, track <Link href="/blog/ai-agent-cost-per-task" className="font-medium text-primary underline">AI agent cost per accepted task</Link> before forecasting cost per user.
           </p>
+          <ArticleTools omit={["/margin-calculator"]} />
           <SeoFooter
             paragraph="LLM cost per user is the single most important number in AI SaaS unit economics — and almost no published guide gives you the full formula plus a calculator. This guide is the founder's version: short on theory, long on the numbers you actually need to defend to your board."
             links={[
