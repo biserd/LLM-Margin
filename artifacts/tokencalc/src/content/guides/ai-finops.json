@@ -1,0 +1,106 @@
+{
+  "query": "ai finops",
+  "title": "AI FinOps explained with two monthly bills",
+  "seoTitle": "AI FinOps: Explain a Higher AI Bill | LLM Margin",
+  "description": "Why did your AI bill rise when each job got cheaper? Use two sample CSVs and a Python script to separate changes in volume, workload mix and cost per job.",
+  "intro": "AI FinOps is how engineering, product and finance teams decide what their AI workloads cost and whether the results justify the spend. When a bill rises, check how much work you did, which jobs grew and what each job cost before you change models.",
+  "date": "2026-12-19",
+  "sections": [
+    {
+      "title": "How a team spent $280 more on cheaper jobs",
+      "paragraphs": [
+        "Suppose your app extracts data from invoices. Last month it processed 8,000 short invoices at 4 cents each and 2,000 long ones at 24 cents each. The model bill was $800 for 10,000 accepted invoices.",
+        "This month the app processed 8,000 short invoices at 3 cents each and 4,000 long ones at 21 cents each. The bill came to $1,080 for 12,000 accepted invoices. Both types of job got cheaper, but the average rose from 8 cents to 9 cents.",
+        "The clue is in the long invoices. Their share grew from one in five to one in three. A team looking only at average cost might roll back a model change that helped both workflows. These figures are a worked example."
+      ]
+    },
+    {
+      "title": "Compare the two bills in LLM Margin",
+      "paragraphs": [
+        "Save the block below as current.csv. Each row is the total model charge for one type of invoice. The labels stand in for two model routes. Leave the grand total out so you count each charge once."
+      ],
+      "code": "model,cost_usd\nshort,240\nlong,840"
+    },
+    {
+      "title": "Add last month for comparison",
+      "paragraphs": [
+        "Save the second block as previous.csv. Open the free bill audit on the homepage and choose current.csv first. Expand Compare with a previous bill and choose previous.csv. You should see $1,080 in net spend and an increase of $280, or 35%.",
+        "The files stay in your browser. The audit compares the dollar amounts. To explain why they changed, bring the accepted invoice counts from your app. Two rows in a cost file tell you nothing about the number of invoices."
+      ],
+      "code": "model,cost_usd\nshort,320\nlong,480"
+    },
+    {
+      "title": "Explain the increase in three steps",
+      "paragraphs": [
+        "Volume added $160. Start with last month\u2019s 8-cent average. Processing 2,000 more invoices at that average would have raised the bill from $800 to $960.",
+        "Workload mix added $320. Apply last month\u2019s rates to this month\u2019s actual counts. The short invoices would cost $320 and the long ones $960. That gives you $1,280, which is $320 above the volume estimate.",
+        "Lower unit costs saved $200 against that estimate. Short invoices cost $80 less and long ones cost $120 less. Add $160 and $320, then subtract $200. That accounts for the full $280 increase.",
+        "The order matters. Here we change volume first, then mix, then unit cost. A different order can shift dollars between categories. Pick one order and use it every month so the team can compare results."
+      ]
+    },
+    {
+      "title": "Run the calculation on your own totals",
+      "paragraphs": [
+        "Replace the two dictionaries with your counts and total spend for each workload. The Python 3 script keeps exact fractions until it prints the result. For the example it returns a $160 increase from volume, a $320 increase from mix and a $200 decrease from unit costs.",
+        "Use the same acceptance rule in both months. Include the cost of retries and rejected attempts in each workload\u2019s spend. Count an invoice once when it passes the checks. If the number of human reviews changed, price that labor separately before deciding whether the switch paid off."
+      ],
+      "code": "from fractions import Fraction as F\n\n# Each row is (accepted jobs, total spend in USD).\nbefore = {\"short\": (8000, 320), \"long\": (2000, 480)}\nafter = {\"short\": (8000, 240), \"long\": (4000, 840)}\n\ndef explain(old, new):\n    if not old or old.keys() != new.keys():\n        raise ValueError(\"Separate new or discontinued workloads first\")\n    if any(n <= 0 for period in (old, new) for n, _ in period.values()):\n        raise ValueError(\"Separate workloads with no accepted jobs\")\n\n    def totals(period):\n        jobs = sum(n for n, _ in period.values())\n        spend = sum(F(str(dollars)) for _, dollars in period.values())\n        return jobs, spend\n\n    n0, bill0 = totals(old)\n    n1, bill1 = totals(new)\n    old_average = bill0 / n0\n    volume = (n1 - n0) * old_average\n    mix = F(0)\n    unit = F(0)\n    for name, (count, dollars) in new.items():\n        old_count, old_dollars = old[name]\n        old_rate = F(str(old_dollars)) / old_count\n        mix += count * (old_rate - old_average)\n        unit += F(str(dollars)) - count * old_rate\n    assert volume + mix + unit == bill1 - bill0\n    return volume, mix, unit\n\nfor label, value in zip((\"volume\", \"mix\", \"unit cost\"), explain(before, after)):\n    print(label, f\"${float(value):+.2f}\")"
+    },
+    {
+      "title": "What to do at the monthly review",
+      "paragraphs": [
+        "Product can check whether a new customer sent a backlog of long invoices or whether that volume will repeat. At this month\u2019s rates, 1,000 more long invoices would add $210. Replacing 1,000 short invoices with long ones at the same total volume would add $180.",
+        "Engineering can sample the accepted outputs against the same quality checks and compare retry counts. A lower cost per accepted job may reflect shorter inputs or a change in what passes review. The arithmetic alone cannot tell you which.",
+        "Finance can reconcile the two totals to the provider statements and update the forecast using the expected mix. Keep a one-time credit or a new fixed platform fee on its own line. Otherwise it can look like an improvement or a regression in model performance."
+      ]
+    }
+  ],
+  "faq": [
+    [
+      "What should an AI FinOps team measure first?",
+      "Start with one repeatable outcome, its owner, the cost of delivering it and a quality check. The FinOps Foundation recommends tracking the cost of successful outcomes. For invoice extraction, compare cost per accepted invoice alongside the share that needed human review."
+    ],
+    [
+      "What if we launched a new workload this month?",
+      "Report its full spend as a separate increase. For a retired workload, show last month\u2019s spend as a decrease. Run the calculation on the workloads with accepted jobs in both periods, then add the separate changes back to reconcile the bills."
+    ],
+    [
+      "How should we handle a shared GPU?",
+      "Agree on an allocation rule before comparing unit costs. For example, distribute the active portion of the rental by measured GPU time and show idle capacity separately. Check that allocated spend plus idle cost equals the full rental. Avoid counting the rental again in the model bill."
+    ],
+    [
+      "Can I use token counts alone?",
+      "Tokens help explain a change within one workload. You also need billed amounts and counts of accepted results to determine what it cost to deliver that work."
+    ]
+  ],
+  "links": [
+    [
+      "Compare two bills in the free AI bill audit",
+      "/"
+    ],
+    [
+      "Allocate AI spend by feature",
+      "/blog/ai-cost-tracking"
+    ],
+    [
+      "Calculate cost per accepted task",
+      "/blog/ai-agent-cost-per-task"
+    ],
+    [
+      "Check savings from batching and caching",
+      "/blog/ai-cost-optimization"
+    ],
+    [
+      "FinOps Foundation overview of AI costs and usage",
+      "https://www.finops.org/wg/finops-for-ai-overview/"
+    ],
+    [
+      "FinOps Foundation guide to unit economics",
+      "https://www.finops.org/framework/capabilities/unit-economics/"
+    ],
+    [
+      "FinOps Foundation guidance on shared costs",
+      "https://www.finops.org/framework/capabilities/allocation/"
+    ]
+  ]
+}
