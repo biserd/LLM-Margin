@@ -1,3 +1,4 @@
+import CreditsExample from "./CreditsExample";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -324,6 +325,7 @@ export default function AcquisitionToolPage() {
               </div>
             ))}
           </div>
+          {tool.slug === "ai-credits-pricing-calculator" && <CreditsExample />}
           <div className="mt-8 rounded-2xl border-l-4 border-l-primary bg-muted/40 p-6">
             <h3 className="font-bold">What makes this useful</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{tool.uniqueAngle}</p>

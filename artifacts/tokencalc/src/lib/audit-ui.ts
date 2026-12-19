@@ -15,9 +15,11 @@ const input = (id:string) => get(id) as HTMLInputElement;
 const put = (id:string,value:string) => { get(id).textContent=value; };
 const dollars = (n:number) => n>0 && n<.005 ? "<$0.01" : n.toLocaleString("en-US",{style:"currency",currency:"USD"});
 const track = (event:string, sample:boolean) => {
-  (window as Window & {gtag?:(...args:unknown[])=>void}).gtag?.("event",event,{
+  // Keep sample activity separate even when GA4 custom dimensions are unavailable.
+  const name=sample ? event.replace(/^bill_audit_(started|completed|error)$/, "bill_sample_$1") : event;
+  try { (window as Window & {gtag?:(...args:unknown[])=>void}).gtag?.("event",name,{
     product:"bill_audit",entry_point:sample?"sample":"file",page_location:location.origin+"/",
-  });
+  }); } catch { /* Analytics must never prevent a local audit. */ }
 };
 function draw(report:Report, sample:boolean) {
   const {rows,chargesUSD,creditsUSD,netUSD,byModel,coverage:c}=report;
@@ -50,9 +52,11 @@ function draw(report:Report, sample:boolean) {
     const li=document.createElement("li");li.textContent=note;return li;
   }));
   put("bill-coverage","Coverage across "+rows+" rows (including credits) · "+c.statusRows+" with recognized status · "+c.datedRows+" dated · "+c.tokenRows+" with both token counts. Missing fields limit checks.");
+  get("bill-scenario").hidden=!sample;
+  if (sample) put("bill-adjusted",dollars(netUSD));
   get("bill-result").hidden=false;
   get("bill-heading").focus({preventScroll:true});
-  get("bill-result").scrollIntoView({block:"nearest"});
+  get("bill-result").scrollIntoView({block:"start"});
 }
 
 async function read(file:File) {
@@ -63,6 +67,8 @@ async function read(file:File) {
 export function mountAudit() {
   const ctl=new AbortController(), {signal}=ctl;
   let report:Report|undefined, sample=false, revision=0, comparing=0;
+  const form=get("audit-contact") as HTMLFormElement;
+  let requested=false;
   const original=get("bill-summary").cloneNode(true);
   function clear() {
     revision++; comparing++;
@@ -72,12 +78,17 @@ export function mountAudit() {
     get("bill-notes").replaceChildren();
     for(const key of ["bill-error","bill-overview","bill-coverage","bill-change"]) put(key,"");
     input("bill-previous").value="";
-    (get("audit-contact") as HTMLFormElement).reset();
+    form.reset();
+    input("bill-repeat").checked=false;
+    input("bill-timeout").checked=false;
+    get("bill-scenario").hidden=true;
+    if (!requested) put("audit-response","");
   }
   async function audit(file?:File) {
     clear();
     const id=revision;
     sample=!file;
+    track("bill_audit_started",sample);
     put("bill-error","Reading locally…");
     try {
       const parser=await engine();
@@ -92,6 +103,7 @@ export function mountAudit() {
       track("bill_audit_completed",sample);
     } catch (e) {
       if (signal.aborted || id!==revision) return;
+      report=undefined;
       put("bill-error",e instanceof Error && !(e instanceof TypeError)?e.message:"Could not read the bill. Check the file and retry.");
       track("bill_audit_error",sample);
     }
@@ -102,6 +114,14 @@ export function mountAudit() {
     if(file) void audit(file);
   },{signal});
   get("bill-example").addEventListener("click",()=>void audit(),{signal});
+  get("bill-use-file").addEventListener("click",()=>input("bill-file").click(),{signal});
+  for (const key of ["bill-timeout","bill-repeat"]) input(key).addEventListener("change",()=>{
+    if (!sample || !report) return;
+    // In this fixed fixture the timeout and repeated ID are separate rows.
+    const credit=(input("bill-timeout").checked?report.failedUSD:0)
+      +(input("bill-repeat").checked?report.repeatedIdUSD:0);
+    put("bill-adjusted",dollars(report.netUSD-credit));
+  },{signal});
   get("bill-clear").addEventListener("click",()=>{
     clear(); input("bill-file").focus();
   },{signal});
@@ -135,13 +155,13 @@ export function mountAudit() {
     setTimeout(()=>URL.revokeObjectURL(anchor.href),10000);
     track("bill_audit_report_saved",sample);
   },{signal});
-  const form=get("audit-contact") as HTMLFormElement;
   form.addEventListener("submit",async e=>{
     e.preventDefault();
     const button=form.querySelector("button")!;
-    if(!report||button.disabled)return;
+    if(!report||requested||button.disabled)return;
     button.disabled=true;
     const fromSample=sample;
+    track("bill_audit_review_started",fromSample);
     put("audit-response","Sending request…");
     try {
       const res=await fetch("/api/bill-review",{method:"POST",headers:{"Content-Type":"application/json"},
@@ -150,12 +170,22 @@ export function mountAudit() {
       const accepted=res.ok && (await res.json()).accepted;
       if(signal.aborted) return;
       if(accepted) {
+        requested=true;
         form.reset();form.hidden=true;
         put("audit-response","Request received. We may contact you about this review. Your report remains on your device.");
         get("audit-response").focus();
         track("bill_audit_review_requested",fromSample);
-      } else put("audit-response",res.status===429?"Please retry in one minute.":"Check your email and selections, then try again.");
-    } catch { if(!signal.aborted)put("audit-response","Could not confirm the request. Please retry."); }
+        track("generate_lead",fromSample);
+      } else {
+        track("bill_audit_review_error",fromSample);
+        put("audit-response",res.status===429?"Please retry in one minute.":"Check your email and selections, then try again.");
+      }
+    } catch {
+      if(!signal.aborted) {
+        track("bill_audit_review_error",fromSample);
+        put("audit-response","Could not confirm the request. Please retry.");
+      }
+    }
     finally {button.disabled=false;}
   },{signal});
   return ()=>ctl.abort();

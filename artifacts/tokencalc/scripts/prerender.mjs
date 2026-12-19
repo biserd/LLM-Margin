@@ -98,7 +98,9 @@ async function main() {
   console.log(`[prerender] basePath: "${basePath || "/"}"`);
 
   await fs.access(path.join(distDir, "index.html"));
-  for (const file of ["results", "no-example"]) {
+  await fs.copyFile(new URL("../../../benchmarks/invoice-v1/agreement.csv", import.meta.url),
+    path.join(distDir, "invoice-agreement.csv"));
+  for (const file of ["results", "no-example", "agreement"]) {
     await fs.copyFile(new URL("../../../benchmarks/invoice-v1/" + file + ".json", import.meta.url),
       path.join(distDir, "invoice-" + file + ".json"));
   }

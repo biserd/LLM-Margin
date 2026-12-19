@@ -109,7 +109,7 @@ const posts: Post[] = [
     slug: "/blog/how-to-calculate-llm-cost-per-user",
     title: "How to Calculate LLM Cost Per User (Formula, Examples, Benchmarks)",
     description:
-      "The exact formula for LLM cost per user, worked examples for GPT-4o, Claude Sonnet, and Gemini, and the four numbers most founders get wrong when modeling AI unit economics.",
+      "The exact formula for LLM cost per user, worked examples for GPT-6.3 Astra, Claude Sonnet 5.5 and Gemini Carbon, and the four numbers most founders get wrong when modeling AI unit economics.",
     keywords:
       "LLM cost per user, AI cost per user, calculate ChatGPT API cost, OpenAI cost per user, Claude cost per user",
     readMins: 9,

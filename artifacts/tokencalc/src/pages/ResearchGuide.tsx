@@ -1,3 +1,4 @@
+import { ArticleTools } from "@/components/ArticleCosts";
 import { Link } from "wouter";
 import { guides } from "@/lib/guides";
 import { PricingArticle, Section, GuideFaq } from "./BlogPricingGuides";
@@ -17,6 +18,7 @@ export default function ResearchGuide({ slug }: { slug: string }) {
           </pre>}
         </Section>
       ))}
+      <ArticleTools omit={links.map(([, path]) => path)} />
       <GuideFaq questions={faq} />
       <Section title="Tools and references">
         <ul className="list-disc space-y-2 pl-5 text-primary underline underline-offset-4">

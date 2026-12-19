@@ -15,6 +15,7 @@ PAGES = "artifacts/tokencalc/src/pages/"
 COPY = {
     "/compare": "CompareIndex", "/llm-pricing": "LlmPricingPage",
     "/cost-per-user": "CostPerUser", "/budget-planner": "BudgetPlanner",
+    "/tools/ai-credits-pricing-calculator": "CreditsExample",
     "/margin-calculator": "MarginSimulator", "/tools": "ToolsIndex",
     "/blog": "Blog", "/blog/how-to-calculate-llm-cost-per-user": "BlogCostPerUser",
     "/blog/ai-api-budget-planning-for-startups": "BlogBudgetPlanning",

@@ -1,3 +1,4 @@
+import agreement from "../../../../benchmarks/invoice-v1/agreement.json";
 import original from "../../../../benchmarks/invoice-v1/results.json";
 import followup from "../../../../benchmarks/invoice-v1/no-example.json";
 
@@ -12,7 +13,7 @@ const usd=(n:number)=>"$"+n.toFixed(2);
 export default function Benchmarks(){
   return <article className="bg-slate-50 text-slate-950">
     <title>Qwen vs SmolLM2 | Invoice Extraction CPU Benchmark</title>
-    <meta name="description" content="We tested Qwen2.5 0.5B and SmolLM2 360M on 24 synthetic invoices with two prompt variants. See exact matches, latency, failures and runnable code."/>
+    <meta name="description" content="Compare Qwen2.5 and SmolLM2 on 24 synthetic invoices. Download 96 paired predictions and see when both models agreed on the wrong balance."/>
     <link rel="canonical" href="https://llmmargin.com/benchmarks"/>
     <div className="max-w-5xl mx-auto px-4 py-12 sm:py-16">
       <p className="uppercase text-xs text-blue-700 font-bold tracking-widest">LLM Margin research · December 12, 2026</p>
@@ -30,6 +31,31 @@ export default function Benchmarks(){
         <p className="mt-2 text-slate-700">In the first test, neither model read a single reordered invoice correctly. We saw responses repeat the example amount of $20.00, so we tried a second prompt without the worked example. This follow-up was exploratory. The same 24 cases were reused throughout.</p>
         <p className="mt-2 text-slate-700">Both models still made mistakes. Check critical fields against independent labels before automating payments. A fast response with the wrong amount is a failed task.</p>
       </div>
+      <section id="agreement" className="mt-10 scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+        <p className="text-sm font-semibold text-blue-700">Paired analysis · December 19, 2026</p>
+        <h2 className="mt-2 text-2xl font-bold">Can two models verify an invoice balance?</h2>
+        <p className="mt-3">We paired the recorded answers by prompt, case and pass. Our rule accepted an amount only when both models returned the same two-decimal string. Every disagreement went to review. We used the expected balance only for scoring.</p>
+        <div className="my-5 grid gap-5 sm:grid-cols-2">
+          {agreement.map(row=><div key={row.prompt}>
+            <h3 className="font-semibold">{row.prompt==="example"?"With example":"Without example"}</h3>
+            <div className="mt-2 flex h-3 overflow-hidden rounded-full" aria-hidden="true">
+              <span className="bg-emerald-600" style={{width:100*row.correct/row.total+"%"}}/>
+              <span className="bg-amber-500" style={{width:100*row.wrong/row.total+"%"}}/>
+              <span className="bg-slate-200" style={{width:100*row.review/row.total+"%"}}/>
+            </div>
+            <p className="mt-2 text-sm tabular-nums">{row.correct} correct · {row.wrong} wrong · {row.review} for review</p>
+            <p className="text-sm text-slate-600">{row.meanPairSeconds.toFixed(2)} s per pair if run sequentially</p>
+          </div>)}
+        </div>
+        <p><strong>Four false agreements came from one invoice.</strong> Both models read $101.21 on case reordered-7, even though the balance was $0.00. The four repeats are one failure pattern across 24 unique invoices. An independent check against the printed balance still matters.</p>
+        <p className="mt-3 text-sm text-slate-700">This replay uses the December 12 runs. Estimated serial time adds both recorded call durations and excludes human review. The 96 pairs reuse the same cases. No new inference was run.</p>
+        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-3 font-medium">
+          <a className={link} href="/invoice-agreement.csv" download>Download 96 paired answers (CSV)</a>
+          <a className={link} href="/invoice-agreement.json" download>Summary (JSON)</a>
+          <a className={link} href={repo}>Reproduce the analysis</a>
+        </div>
+        <p className="mt-4 text-sm">Include review time in your <a className={link} href="/blog/ai-agent-cost-per-task">cost per accepted task</a> before setting a <a className={link} href="/margin-calculator">target margin</a>.</p>
+      </section>
       {studies.map((study,j)=><section key={j} className="mt-10">
         <p className="text-sm text-blue-700 font-semibold">Test {j+1}</p>
         <h2 className="text-2xl font-bold mt-1">{j?"Without the example":"With a worked example"}</h2>
@@ -73,7 +99,7 @@ export default function Benchmarks(){
       </section>
       <div className="mt-10 rounded-2xl bg-blue-100 p-6"><h2 className="font-bold text-xl">Check your actual costs</h2>
         <p className="mt-2">Find your largest charges and compare two exports locally.</p>
-        <a className="inline-block px-5 py-3 rounded-lg mt-4 bg-blue-700 text-white font-semibold" href="/?utm_source=invoice_benchmark">Audit my AI bill for free</a>
+        <a className="inline-block px-5 py-3 rounded-lg mt-4 bg-blue-700 text-white font-semibold" href="/#audit">Audit my AI bill for free</a>
       </div>
     </div>
   </article>;

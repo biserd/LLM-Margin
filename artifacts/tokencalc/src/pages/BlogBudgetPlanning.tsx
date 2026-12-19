@@ -1,3 +1,4 @@
+import { ModelCosts, ArticleTools } from "@/components/ArticleCosts";
 import { Link } from "wouter";
 import {
   BarChart,
@@ -72,6 +73,7 @@ export default function BlogBudgetPlanning() {
             description:
               "How early-stage startups should size, allocate, and stress-test their LLM API budgets across 12 months.",
             datePublished: "2026-05-09",
+            dateModified: "2026-12-19",
             author: { "@type": "Organization", name: "LLM Margin" },
             publisher: {
               "@type": "Organization",
@@ -98,16 +100,12 @@ export default function BlogBudgetPlanning() {
               framework
             </h1>
             <p className="text-base text-muted-foreground leading-relaxed">
-              The OpenAI invoice is now the second-biggest line item on most
-              early-stage P&Ls. Here is how to size it, split it across
-              features, and stress-test it through your next fundraising
-              milestone — without pretending you know exactly what GPT-5 will
-              cost.
+              Start with paid requests per feature, then model the cost of retries and longer replies. Use the same workload to compare providers before committing to a 12-month budget.
             </p>
             <div className="flex items-center gap-3 text-xs text-muted-foreground mt-4">
               <span>11 min read</span>
               <span>·</span>
-              <time dateTime="2026-05-09">May 9, 2026</time>
+              <time dateTime="2026-12-19">Updated December 19, 2026</time>
             </div>
           </div>
         </div>
@@ -116,22 +114,11 @@ export default function BlogBudgetPlanning() {
       <article className="container mx-auto px-4 py-10">
         <div className="max-w-3xl mx-auto space-y-6 text-foreground">
           <section>
-            <h2 className="text-2xl font-bold mt-2 mb-3">
-              Why "what we spent last month × 12" is dangerous
-            </h2>
-            <p className="leading-relaxed">
-              Most founder budgets for AI APIs are extrapolations of last
-              month's invoice. That works until any one of five things
-              happens: a viral marketing moment, a power-user discovering a
-              loophole, a model deprecation, a context-window expansion in
-              your product, or your team shipping an agentic feature. Each of
-              these can 3-10× your spend in a week. A real budget has to
-              handle all five.
-            </p>
-            <p className="leading-relaxed">
-              Use the framework below: <strong>size, allocate, scenario,
-              guardrail.</strong>
-            </p>
+            <h2 className="text-2xl font-bold mt-2 mb-3">How much do 100,000 AI API calls cost per month?</h2>
+            <p>Suppose 1,000 customers each run 100 summaries a month. A summary uses 2,000 input and 500 output tokens. That adds up to 200 million input and 50 million output tokens.</p>
+            <ModelCosts calls={100000} input={2000} output={500} />
+            <p>A GPT-6.2 Sol or Claude Sonnet 5.5 baseline is $900 a month. If one in ten calls needs a single full-price retry with the same token counts, budget $990. Doubling every reply to 1,000 tokens instead raises the baseline to $1,400 before retries.</p>
+            <p className="mt-3">Treat those as separate risks. Track retry attempts and output tokens per successful summary each week. <a className="text-primary underline" href="/#audit">Audit a sample bill or your own export</a> to check for failed charges before projecting another month.</p>
           </section>
 
           <section>
@@ -383,6 +370,7 @@ export default function BlogBudgetPlanning() {
           <p className="my-6 text-sm text-muted-foreground">
             For the weekly review after launch, use the <Link href="/blog/llm-budget-management" className="font-medium text-primary underline">LLM budget management guide</Link> to assign owners, alerts, and a reserve.
           </p>
+          <ArticleTools omit={["/margin-calculator", "/#audit"]} />
           <SeoFooter
             paragraph="AI API budget planning is the new financial planning. The startups that get it right treat their LLM bill the way SaaS founders treat infrastructure: a derived line item with hard guardrails, three scenarios, and a model that updates as fast as prices change."
             links={[

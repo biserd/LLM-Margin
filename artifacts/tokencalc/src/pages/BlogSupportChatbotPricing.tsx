@@ -1,3 +1,5 @@
+import { ModelCosts, ArticleTools } from "@/components/ArticleCosts";
+import { rates } from "@/lib/article-rates";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { supportChatbotExample, supportChatbotExampleSlug } from "@/lib/support-chatbot-example";
@@ -46,6 +48,7 @@ export default function BlogSupportChatbotPricing() {
             headline: title,
             description,
             datePublished: published,
+            dateModified: "2026-12-19",
             image,
             author: { "@type": "Organization", name: "LLM Margin", url: "https://llmmargin.com/" },
             publisher: { "@type": "Organization", name: "LLM Margin" },
@@ -67,8 +70,8 @@ export default function BlogSupportChatbotPricing() {
               extra requests cost. In the example below, that works out to {money(example.setupFee)} for
               setup and {money(example.minimumRetainer)} per month, with 10,000 requests included.
             </p>
-            <time className="mt-4 block text-sm text-muted-foreground" dateTime={published}>
-              November 27, 2026
+            <time className="mt-4 block text-sm text-muted-foreground" dateTime="2026-12-19">
+              Updated December 19, 2026
             </time>
           </div>
         </div>
@@ -151,6 +154,12 @@ export default function BlogSupportChatbotPricing() {
             </p>
           </section>
 
+          <section aria-labelledby="token-costs">
+            <h2 id="token-costs" className="text-2xl font-bold">What do 10,000 support chats cost in API fees?</h2>
+            <p className="mt-3">For 10,000 single-message requests with two calls each, the original quote allows $270 for model use. Here is the same workload at direct provider rates. Multi-turn chats can cost more.</p>
+            <ModelCosts calls={20000} input={2000} output={500} models={[rates.sonnet,rates.haiku,rates.sol,rates.astra,rates.carbon]} />
+            <p>At $180 for Claude Sonnet 5.5, the example leaves $90 of the usage allowance. A single extra call on half of the 10,000 requests would consume $45 of it. Keep a reserve until you can measure actual escalation rates.</p>
+          </section>
           <section aria-labelledby="usage">
             <h2 id="usage" className="mb-3 text-2xl font-bold">Set the usage allowance and overage rate</h2>
             <p>
@@ -185,6 +194,7 @@ export default function BlogSupportChatbotPricing() {
             </p>
           </section>
 
+          <ArticleTools />
           <section aria-labelledby="build-quote" className="rounded-xl border border-primary/20 bg-primary/5 p-5 sm:p-7">
             <h2 id="build-quote" className="mb-2 text-xl font-bold">Build a quote from your own costs</h2>
             <p className="mb-4">
