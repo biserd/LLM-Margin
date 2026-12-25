@@ -67,3 +67,4 @@ how to calculate AI margin on prepaid annual plans,informational,,,,gap,,
 cost of LLM context cache writes versus cache hits,informational,,,,gap,,
 how to split shared GPU inference costs by customer,informational,,,,gap,,
 how to audit OpenRouter usage cost against monthly credits,informational,,,,gap,,
+DeepSeek API pricing,informational,,,https://llmmargin.com/blog/deepseek-api-pricing,live,,2026-12-25
